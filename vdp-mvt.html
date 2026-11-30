@@ -67,12 +67,18 @@
     display: flex; align-items: center; justify-content: space-between;
     background: var(--midnight); color: #fff;
   }
-  .back { display: flex; align-items: center; gap: 4px; background: none; border: 0; padding: 8px 0; font-size: 14px; font-weight: 500; color: #fff; }
+  .back { display: flex; align-items: center; gap: 4px; background: none; border: 0; height: 44px; padding: 0; font-size: 14px; letter-spacing: 0.2px; font-weight: 500; color: #fff; }
   .logo { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + var(--header-h) / 2); transform: translate(-50%, -50%); height: 20px; }
   .hdr-actions { display: flex; gap: 0; align-items: center; }
   .hdr-btn { box-sizing: border-box; width: 44px; height: 44px; border-radius: 999px; background: none; border: 0; padding: 0; color: #fff; position: relative; display: grid; place-items: center; }
   .fa { font-family: "FA Regular"; font-weight: 400; font-style: normal; font-size: 16px; line-height: 1; color: #fff; -webkit-font-smoothing: antialiased; }
   .badge { position: absolute; top: 2px; right: 0; background: #f5333f; color: #fff; font-size: 10px; font-weight: 600; min-width: 16px; height: 16px; border-radius: 8px; display: grid; place-items: center; }
+
+  /* Header action modal */
+  .hdr-modal { border: 0; border-radius: 16px; padding: 24px; width: min(320px, calc(100% - 48px)); text-align: center; color: var(--ink); box-shadow: 0 8px 32px rgba(0,0,0,.3); }
+  .hdr-modal::backdrop { background: rgba(0,0,73,.6); }
+  .hdr-modal p { margin: 0 0 16px; font-size: 16px; font-weight: 600; }
+  .hdr-modal .btn { width: 100%; }
 
   /* Stage = everything under the header. Gallery, sheet and tray all live here. */
   .stage { flex: 1; min-height: 0; position: relative; overflow: hidden; background: var(--midnight); }
@@ -126,6 +132,7 @@
   .grabber::after { content: ""; position: absolute; left: 50%; top: 8px; width: 32px; height: 4px; margin-left: -16px; border-radius: 12px; background: var(--gray-500); opacity: .6; }
   .grabber:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 8px; }
   .head-row { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; }
+  .head-row .circle-btn { align-self: start; }
   .head-row .title { font-family: var(--font-dm); letter-spacing: -0.2px; padding: 12px 8px 0; text-align: center; font-size: 20px; font-weight: 700; line-height: 24px; white-space: nowrap; display: flex; justify-content: center; align-items: baseline; gap: 8px; min-width: 0; }
   /* Condensed title: year/make/model truncates with an ellipsis; the price never does. */
   .head-row .title .ymm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -250,15 +257,20 @@
 <body>
 <div class="app">
   <header class="app-header">
-    <button class="back" type="button" aria-label="Back to all results">
+    <button class="back" type="button" data-modal="Back to SRP" aria-label="Back to all results">
       <svg width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true"><path d="M7 1L1 7l6 6" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>All results
     </button>
     <img class="logo" src="assets/cargurus-logo.png" alt="CarGurus">
     <div class="hdr-actions">
-      <button class="hdr-btn" type="button" aria-label="Search"><i class="fa" aria-hidden="true">&#xf002;</i></button>
-      <button class="hdr-btn" type="button" aria-label="Account, 4 notifications"><i class="fa" aria-hidden="true">&#xf007;</i><span class="badge" aria-hidden="true">4</span></button>
+      <button class="hdr-btn" type="button" aria-label="Search" data-modal="Opened global search"><i class="fa" aria-hidden="true">&#xf002;</i></button>
+      <button class="hdr-btn" type="button" aria-label="Account, 4 notifications" data-modal="Open account nav"><i class="fa" aria-hidden="true">&#xf007;</i><span class="badge" aria-hidden="true">4</span></button>
     </div>
   </header>
+
+  <dialog class="hdr-modal" id="hdrModal" aria-labelledby="hdrModalText">
+    <p id="hdrModalText"></p>
+    <form method="dialog"><button class="btn btn-secondary" type="submit" autofocus>Close</button></form>
+  </dialog>
 
   <main class="stage" id="stage">
     <!-- Gallery: its own scroll container -->
@@ -489,6 +501,12 @@
   measure(); setSnap('peek', { announce: false, fromGallery: true });
   document.fonts?.ready.then(() => { measure(); setSnap(snap, { announce: false, fromGallery: true }); });
 })();
+  // Header actions open a simple modal describing what they would do.
+  const hdrModal = document.getElementById('hdrModal');
+  document.querySelectorAll('.app-header [data-modal]').forEach((b) => b.addEventListener('click', () => {
+    document.getElementById('hdrModalText').textContent = b.dataset.modal;
+    hdrModal.showModal();
+  }));
 </script>
 </body>
 </html>
