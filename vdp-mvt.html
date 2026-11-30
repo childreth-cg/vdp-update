@@ -22,10 +22,11 @@
     --radius: 24px;
     --header-h: 52px;
     --tray-h: 92px;
-    --tray-tuck: 28px;   /* how far the tray sits below the stage edge (tucks it toward the Safari toolbar) */
+    --tray-tuck: 36px;   /* how far the tray sits below the stage edge (tucks it toward the Safari toolbar) */
     /* Sheet snap heights (visible px). "full" is computed from the stage in JS. */
     --snap-collapsed: 212px;
     --snap-peek: 292px;      /* fallback; JS derives the real value from --peek-gap */
+    --collapsed-gap: 8px;    /* space between the head (mileage line) and the top of the tray on gallery scroll */
     --peek-gap: 24px;       /* space between the white price card and the top of the CTA tray onload */
     --ease: cubic-bezier(.2, .7, .2, 1);
     font-family: "Graphik", Helvetica, Arial, sans-serif;
@@ -77,7 +78,7 @@
   .gallery .row img { aspect-ratio: 4 / 3; }
   .sponsored { position: absolute; top: 8px; left: 8px; z-index: 1; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; padding: 2px 8px; border-radius: 4px; }
   .hero-wrap { position: relative; }
-  .more-photos { background: linear-gradient(160deg, #a9d0f5, #7db4ea); padding: 28px 20px; color: var(--midnight); }
+  .more-photos { border-radius: 16px; background: linear-gradient(160deg, #a9d0f5, #7db4ea); padding: 28px 20px; color: var(--midnight); }
   .more-photos h3 { margin: 0 0 8px; font-size: 28px; font-weight: 500; }
   .more-photos p { margin: 0 0 16px; font-size: 15px; line-height: 1.4; }
   .more-photos button { background: #fff; border: 0; border-radius: 999px; padding: 10px 18px; font-weight: 500; }
@@ -292,6 +293,9 @@
     const cardBottom = card.bottom - sheetTop + scroller.scrollTop;
     const trayVisible = tray.offsetHeight - cssPx('--tray-tuck');
     if (card.height) heights.peek = cardBottom + cssPx('--peek-gap') + trayVisible;
+    // Collapsed = bottom of the head block + gap + visible tray, so the head sits just above the tray.
+    const headBottom = head.getBoundingClientRect().bottom - sheetTop;
+    if (headBottom > 0) heights.collapsed = headBottom + cssPx('--collapsed-gap') + trayVisible;
     // Never let peek exceed ~70% of a short stage.
     heights.peek = Math.min(heights.peek, H * .72);
     heights.collapsed = Math.min(heights.collapsed, heights.peek - 40);
