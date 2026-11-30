@@ -39,7 +39,7 @@
     --snap-peek: 292px;      /* fallback; JS derives the real value from --peek-gap */
     --tray-lift: 4px;        /* raises only the tray; sheet snap positions still use --tray-tuck */
     --collapsed-gap: 8px;    /* space between the head (mileage line) and the top of the tray on gallery scroll */
-    --peek-gap: 24px;       /* space between the white price card and the top of the CTA tray onload */
+    --peek-gap: 16px;       /* space between the white price card and the top of the CTA tray onload */
     --ease: cubic-bezier(.2, .7, .2, 1);
     font-family: "Graphik", Helvetica, Arial, sans-serif;
   }
@@ -116,16 +116,22 @@
   .sheet-head {
     position: sticky; top: 0; z-index: 2; background: var(--fog);
     border-radius: var(--radius) var(--radius) 0 0;
-    padding: 8px 8px 4px; cursor: grab; touch-action: none;
+    padding: 8px 8px 8px; cursor: grab; touch-action: none;
   }
   /* Figma: Grabber Touchzone 120x32, centered at the top; bar 32x4, radius 12, #79828d at 60% */
   .grabber { position: absolute; top: 0; left: 50%; width: 120px; height: 32px; margin-left: -60px; background: none; border: 0; padding: 0; cursor: grab; }
   .grabber::after { content: ""; position: absolute; left: 50%; top: 8px; width: 32px; height: 4px; margin-left: -16px; border-radius: 12px; background: var(--gray-500); opacity: .6; }
   .grabber:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 8px; }
   .head-row { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; }
-  .head-row .title { font-family: var(--font-dm); letter-spacing: -0.2px; padding-top: 8px; text-align: center; font-size: 20px; font-weight: 700; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .head-row .title .price { display: none; }
-  .sheet.is-condensed .title .price { display: inline; }
+  .head-row .title { font-family: var(--font-dm); letter-spacing: -0.2px; padding: 8px 8px 0; text-align: center; font-size: 20px; font-weight: 700; line-height: 24px; white-space: nowrap; display: flex; justify-content: center; align-items: baseline; gap: 8px; min-width: 0; }
+  /* Condensed title: year/make/model truncates with an ellipsis; the price never does. */
+  .head-row .title .ymm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .head-row .title .price { display: none; flex: none; align-items: baseline; gap: 8px; }
+  .head-row .title .price::before { content: "•"; color: var(--gray-500); }
+  .sheet.is-condensed .title .price { display: inline-flex; }
+  .sheet.is-condensed .head-row .title { font-size: 16px; }
+  /* On scroll the sticky head turns into a frosted bar over the content. */
+  .sheet.is-condensed .sheet-head { background: rgba(255,255,255,.6); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
   .circle-btn { width: 40px; height: 32px; border-radius: 999px; border: 1px solid var(--stroke-secondary-1); background: var(--surface-primary-1); display: grid; place-items: center; padding: 0; }
   .circle-btn.guru-btn { border: 1px solid transparent; background: linear-gradient(var(--surface-primary-1), var(--surface-primary-1)) padding-box, linear-gradient(90deg, var(--red-500), var(--blue-500)) border-box; }
   .sparkle { display: block; width: 18px; height: 16px; background: linear-gradient(135deg,#05317b,#0763d3); -webkit-mask: url(assets/sparkle.svg) center / contain no-repeat; mask: url(assets/sparkle.svg) center / contain no-repeat; }
@@ -177,7 +183,7 @@
   .contact a { color: var(--ink); text-decoration: none; }
 
   .card { background: #fff; border-radius: 20px; padding: 20px 16px; margin-top: 12px; }
-  .card h2 { text-align: center; font-size: 22px; font-weight: 500; margin: 0 0 16px; }
+  .card h2 { text-align: center; font-size: 22px; font-weight: 700; letter-spacing: -0.2px; margin: 0 0 16px; }
   .card h2::before { content: ""; display: block; width: 24px; height: 3px; margin: 0 auto 12px; background: linear-gradient(90deg, #e0212f 50%, #0763d3 50%); }
   .specs { display: grid; grid-template-columns: 1fr 1fr; }
   .specs > div { padding: 14px 4px; border-top: 1px dashed var(--line); font-size: 15px; font-weight: 500; }
@@ -190,7 +196,7 @@
 
   .guru { margin-top: 12px; border-radius: 20px; padding: 28px 16px 20px; text-align: center; background: linear-gradient(180deg, #eef0f6, #f6e9ee); }
   .sparkle.big { width: 44px; height: 38px; margin: 0 auto 12px; }
-  .guru h2 { font-size: 22px; line-height: 1.2; font-weight: 500; margin: 0 0 16px; }
+  .guru h2 { font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -0.2px; margin: 0 0 16px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   .chip { background: #fff; border: 1px solid var(--line); color: #3b2a7a; border-radius: 999px; padding: 8px 14px; font-size: 15px; }
   .filler { height: 520px; }
@@ -272,7 +278,7 @@
           <button class="grabber" id="grabber" type="button" aria-expanded="false" aria-controls="sheetScroll" aria-label="Vehicle details. Expand or collapse"></button>
           <div class="head-row">
             <button class="circle-btn guru-btn" type="button" aria-label="Ask Guru"><span class="sparkle" aria-hidden="true"></span></button>
-            <div class="title"><span>2026 Toyota 4Runner</span><span class="price"> · $34,500</span></div>
+            <div class="title"><span class="ymm">2026 Toyota 4Runner</span><span class="price">$34,500</span></div>
             <button class="circle-btn" id="save" type="button" aria-pressed="false" aria-label="Save vehicle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.7 4.7 0 018-3.4A4.7 4.7 0 0120 10c0 5.700-8 11-8 11z" stroke="#0b1220" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
           </div>
           <div class="sub head-sub"><span class="trim">TRD Off-Road 4WD</span><span class="meta"><span><i class="ico ico-gauge" aria-hidden="true"></i>32,500 mi</span><span aria-hidden="true">·</span><span><i class="ico ico-pin" aria-hidden="true"></i>Burlington, MA</span></span></div>
