@@ -22,7 +22,7 @@
     --radius: 24px;
     --header-h: 52px;
     --tray-h: 92px;
-    --tray-tuck: 36px;   /* how far the tray sits below the stage edge (tucks it toward the Safari toolbar) */
+    --tray-tuck: 36px;   /* how far the tray sits below the viewport edge (tucks it toward the Safari toolbar) */
     /* Sheet snap heights (visible px). "full" is computed from the stage in JS. */
     --snap-collapsed: 212px;
     --snap-peek: 292px;      /* fallback; JS derives the real value from --peek-gap */
@@ -32,10 +32,8 @@
     font-family: "Graphik", Helvetica, Arial, sans-serif;
   }
   * { box-sizing: border-box; }
+  /* Keep html/body #000049 so the iOS status bar & Dynamic Island can never flash or fall back to white. */
   html, body { margin: 0; height: 100%; background: var(--midnight); overflow: hidden; overscroll-behavior: none; color: var(--ink); }
-  /* Safari tints its bottom toolbar from a fixed element at the bottom edge. This sits behind the app (never visible)
-     and matches the tray so the toolbar picks up the tray color instead of the navy page background. */
-  .edge-bottom { position: fixed; left: 0; right: 0; bottom: 0; height: 24px; background: var(--fog); z-index: 0; pointer-events: none; }
   button { font: inherit; color: inherit; }
 
   /* ---------- App shell: flex column, never scrolls itself ---------- */
@@ -44,20 +42,19 @@
     width: 100%; margin: 0 auto;
     display: flex; flex-direction: column;
     background: var(--midnight);
-    padding-top: env(safe-area-inset-top, 0px);
-    overflow: hidden; position: relative; z-index: 1;
+    padding-top: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+    overflow: hidden; position: relative;
   }
-  /* Phone-sized viewports fill the screen edge to edge. Only wide desktop windows get a phone-width column. */
-  @media (min-width: 500px) and (min-height: 700px) {
-    .app { max-width: 430px; max-height: 932px; }
-  }
+  /* Fixed top bar so Safari 26's top fixedContainerEdges sampler explicitly reads #000049 alongside html/body + theme-color. */
   .app-header {
-    flex: none; height: var(--header-h);
-    display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
-    color: #fff; position: relative; z-index: 3;
+    position: fixed; top: 0; left: 0; right: 0; z-index: 5;
+    height: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--midnight); color: #fff;
   }
   .back { display: flex; align-items: center; gap: 4px; background: none; border: 0; padding: 8px 0; font-size: 14px; font-weight: 500; color: #fff; }
-  .logo { position: absolute; left: 50%; transform: translateX(-50%); height: 22px; }
+  .logo { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + var(--header-h) / 2); transform: translate(-50%, -50%); height: 22px; }
   .hdr-actions { display: flex; gap: 18px; align-items: center; }
   .hdr-btn { background: none; border: 0; padding: 4px; color: #fff; position: relative; display: grid; place-items: center; }
   .badge { position: absolute; top: -2px; right: -4px; background: #f5333f; color: #fff; font-size: 10px; font-weight: 600; min-width: 16px; height: 16px; border-radius: 8px; display: grid; place-items: center; }
@@ -100,6 +97,7 @@
   .sheet-scroll {
     flex: 1; min-height: 0; overflow-y: hidden; overscroll-behavior: contain; scrollbar-width: none;
     padding-bottom: calc(var(--tray-h) + 24px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(var(--tray-h) - var(--tray-tuck) + 16px + env(safe-area-inset-bottom, 0px));
   }
   .sheet-scroll::-webkit-scrollbar { display: none; }
 
@@ -163,22 +161,39 @@
   .chip { background: #fff; border: 1px solid var(--line); color: #3b2a7a; border-radius: 999px; padding: 8px 14px; font-size: 15px; }
   .filler { height: 520px; }
 
-  /* ---------- CTA tray (no scroll; slides with transform so layout never shifts) ---------- */
+  /* Holds Safari 26's bottom Liquid Glass color at --fog when .tray slides away during full-sheet scroll.
+     Sits above .sheet (z-index: 2) and below .tray (z-index: 6), >10px tall, no pointer-events: none. */
+  .edge-bottom {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 12px;
+    background: var(--fog); z-index: 3;
+  }
+
+  /* ---------- CTA tray (fixed to viewport bottom on mobile so Safari 26 samples --fog on first paint) ---------- */
   .tray {
-    position: absolute; left: 0; right: 0; bottom: calc(var(--tray-tuck) * -1); z-index: 4; height: calc(var(--tray-h) + env(safe-area-inset-bottom, 0px));
-    padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
-    display: flex; gap: 8px; background: var(--fog); border-top: 1px solid var(--line);
+    position: fixed; left: 0; right: 0; bottom: calc(var(--tray-tuck) * -1); z-index: 6;
+    height: calc(var(--tray-h) + env(safe-area-inset-bottom, 0px));
+    padding: 12px max(12px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+    display: flex; gap: 8px;
+    background: var(--fog); border-top: 1px solid var(--line);
     transform: translate3d(0, 0, 0); transition: transform 260ms var(--ease);
   }
   .tray.is-hidden { transform: translate3d(0, 100%, 0); }
   .tray .btn { flex: 1; padding: 0 12px; font-size: 15px; white-space: nowrap; }
+
+  /* Phone-sized viewports fill the screen edge to edge. Wide desktop windows keep the 430x932 phone column. */
+  @media (min-width: 500px) and (min-height: 700px) {
+    .app { max-width: 430px; max-height: 932px; padding-top: 0; }
+    .app-header { position: relative; top: auto; left: auto; right: auto; flex: none; height: var(--header-h); padding: 0 16px; }
+    .logo { top: 50%; }
+    .tray { position: absolute; }
+    .edge-bottom { display: none; }
+  }
 
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (prefers-reduced-motion: reduce) { .sheet, .tray { transition: none; } }
 </style>
 </head>
 <body>
-<div class="edge-bottom" aria-hidden="true"></div>
 <div class="app">
   <header class="app-header">
     <button class="back" type="button" aria-label="Back to all results">
@@ -264,7 +279,9 @@
       </div>
     </section>
 
-    <!-- Tray: fixed height, no scrolling -->
+    <div class="edge-bottom" aria-hidden="true"></div>
+
+    <!-- Tray: fixed to viewport bottom on mobile, absolute inside stage on desktop -->
     <div class="tray" id="tray" role="group" aria-label="Contact actions">
       <button class="btn btn-primary" type="button">Check availability</button>
       <button class="btn btn-secondary" type="button">Finance &amp; trade-in</button>
@@ -288,7 +305,7 @@
   function measure() {
     const H = stage.clientHeight;
     heights = { collapsed: cssPx('--snap-collapsed'), peek: cssPx('--snap-peek'), full: H };
-    // Peek = bottom of the price card + gap + the part of the tray that sits above the stage edge.
+    // Peek = bottom of the price card + gap + the part of the tray that sits above the viewport edge.
     const sheetTop = sheet.getBoundingClientRect().top, card = priceCard.getBoundingClientRect();
     const cardBottom = card.bottom - sheetTop + scroller.scrollTop;
     const trayVisible = tray.offsetHeight - cssPx('--tray-tuck');
