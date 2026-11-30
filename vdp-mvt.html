@@ -15,6 +15,8 @@
   @font-face { font-family: "Graphik"; src: url("fonts/Graphik-Medium-Web.woff2") format("woff2"); font-weight: 500; font-display: swap; }
   @font-face { font-family: "Graphik"; src: url("fonts/Graphik-Semibold-Web.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 
+  @font-face { font-family: "FA Regular"; src: url("assets/fa-regular-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: block; }
+  @font-face { font-family: "FA Solid"; src: url("assets/fa-solid-900.woff2") format("woff2"); font-weight: 900; font-style: normal; font-display: block; }
   :root {
     --font-dm: "DM Sans", "Graphik", Helvetica, Arial, sans-serif;
     --midnight: #000049;
@@ -61,15 +63,16 @@
   .app-header {
     position: fixed; top: 0; left: 0; right: 0; z-index: 5;
     height: calc(var(--header-h) + env(safe-area-inset-top, 0px));
-    padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
+    padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
     display: flex; align-items: center; justify-content: space-between;
     background: var(--midnight); color: #fff;
   }
   .back { display: flex; align-items: center; gap: 4px; background: none; border: 0; padding: 8px 0; font-size: 14px; font-weight: 500; color: #fff; }
   .logo { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + var(--header-h) / 2); transform: translate(-50%, -50%); height: 20px; }
-  .hdr-actions { display: flex; gap: 18px; align-items: center; }
-  .hdr-btn { background: none; border: 0; padding: 4px; color: #fff; position: relative; display: grid; place-items: center; }
-  .badge { position: absolute; top: -2px; right: -4px; background: #f5333f; color: #fff; font-size: 10px; font-weight: 600; min-width: 16px; height: 16px; border-radius: 8px; display: grid; place-items: center; }
+  .hdr-actions { display: flex; gap: 0; align-items: center; }
+  .hdr-btn { box-sizing: border-box; width: 44px; height: 44px; border-radius: 999px; background: none; border: 0; padding: 0; color: #fff; position: relative; display: grid; place-items: center; }
+  .fa { font-family: "FA Regular"; font-weight: 400; font-style: normal; font-size: 16px; line-height: 1; color: #fff; -webkit-font-smoothing: antialiased; }
+  .badge { position: absolute; top: 2px; right: 0; background: #f5333f; color: #fff; font-size: 10px; font-weight: 600; min-width: 16px; height: 16px; border-radius: 8px; display: grid; place-items: center; }
 
   /* Stage = everything under the header. Gallery, sheet and tray all live here. */
   .stage { flex: 1; min-height: 0; position: relative; overflow: hidden; background: var(--midnight); }
@@ -129,13 +132,14 @@
   .head-row .title .price { display: none; flex: none; align-items: baseline; gap: 8px; }
   .head-row .title .price::before { content: "•"; color: var(--gray-500); }
   .sheet.is-condensed .title .price { display: inline-flex; }
-  .sheet.is-condensed .head-row .title { font-size: 16px; }
+  .sheet.is-condensed .head-row .title { font-size: 16px; padding-top: 4px; }
   /* On scroll the sticky head turns into a frosted bar over the content. */
   .sheet.is-condensed .sheet-head { background: rgba(255,255,255,.6); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
   .circle-btn { width: 40px; height: 32px; border-radius: 999px; border: 1px solid var(--stroke-secondary-1); background: var(--surface-primary-1); display: grid; place-items: center; padding: 0; }
   .circle-btn.guru-btn { border: 1px solid transparent; background: linear-gradient(var(--surface-primary-1), var(--surface-primary-1)) padding-box, linear-gradient(90deg, var(--red-500), var(--blue-500)) border-box; }
   .sparkle { display: block; width: 18px; height: 16px; background: linear-gradient(135deg,#05317b,#0763d3); -webkit-mask: url(assets/sparkle.svg) center / contain no-repeat; mask: url(assets/sparkle.svg) center / contain no-repeat; }
-  .circle-btn[aria-pressed="true"] svg path { fill: #e0212f; stroke: #e0212f; }
+  .fa-heart { font-size: 20px; color: #0b1220; }
+  .circle-btn[aria-pressed="true"] .fa-heart { font-family: "FA Solid"; font-weight: 900; color: #e0212f; }
   .sub { text-align: center; font-size: 14px; color: var(--ink-2); padding-top: 4px; }
   .sub .trim { color: var(--ink); display: block; }
   .sub .meta { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
@@ -160,7 +164,7 @@
   .deal .deal-icon { display: block; width: 16px; height: 16px; flex: none; }
   .deal small { display: block; color: var(--ink-2); font-size: 12px; margin-top: 2px; }
 
-  .cta-block { display: flex; flex-direction: column; gap: 8px; padding-top: 32px; }
+  .cta-block { display: flex; flex-direction: column; gap: 8px; padding-top: 24px; }
   .btn { height: 44px; border-radius: 999px; border: 1px solid transparent; font-weight: 500; font-size: 16px; letter-spacing: .0125rem; cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
   /* Primary button: ported from VDP Primary Button Mod. Gradient stops are animatable so hover/press can shift them. */
   @property --vdp-btn-stop-1 { syntax: '<percentage>'; inherits: false; initial-value: 20%; }
@@ -176,6 +180,10 @@
     .btn-primary:hover { --vdp-btn-stop-1: -12%; --vdp-btn-stop-2: 136%; }
   }
   .btn-primary:active { transform: scale(.99); box-shadow: 0 1px 2px rgba(0,0,0,0), inset 0 4px 4px #00004766; --vdp-btn-stop-1: -64%; --vdp-btn-stop-2: 120%; }
+  /* Press state shared with the primary button: slight scale-down. */
+  .btn-secondary, .circle-btn, .hdr-btn, .back { transition: transform 200ms ease; -webkit-tap-highlight-color: transparent; }
+  .btn-secondary:active, .circle-btn:active, .hdr-btn:active, .back:active { transform: scale(.99); }
+  @media (prefers-reduced-motion: reduce) { .btn-secondary, .circle-btn, .hdr-btn, .back { transition: none; } }
   @media (prefers-reduced-motion: reduce) { .btn-primary { transition: none; } }
   .btn-secondary { background: #fff; border-color: var(--line); color: var(--midnight); }
   .btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
@@ -223,7 +231,7 @@
   /* Phone-sized viewports fill the screen edge to edge. Wide desktop windows keep the 430x932 phone column. */
   @media (min-width: 500px) and (min-height: 700px) {
     .app { max-width: 430px; max-height: 932px; padding-top: 0; }
-    .app-header { position: relative; top: auto; left: auto; right: auto; flex: none; height: var(--header-h); padding: 0 8px; }
+    .app-header { position: relative; top: auto; left: auto; right: auto; flex: none; height: var(--header-h); padding: 0 12px; }
     .logo { top: 50%; }
     .tray { position: absolute; }
     .edge-bottom { display: none; }
@@ -247,8 +255,8 @@
     </button>
     <img class="logo" src="assets/cargurus-logo.png" alt="CarGurus">
     <div class="hdr-actions">
-      <button class="hdr-btn" type="button" aria-label="Search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
-      <button class="hdr-btn" type="button" aria-label="Account, 4 notifications"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span class="badge" aria-hidden="true">4</span></button>
+      <button class="hdr-btn" type="button" aria-label="Search"><i class="fa" aria-hidden="true">&#xf002;</i></button>
+      <button class="hdr-btn" type="button" aria-label="Account, 4 notifications"><i class="fa" aria-hidden="true">&#xf007;</i><span class="badge" aria-hidden="true">4</span></button>
     </div>
   </header>
 
@@ -279,7 +287,7 @@
           <div class="head-row">
             <button class="circle-btn guru-btn" type="button" aria-label="Ask Guru"><span class="sparkle" aria-hidden="true"></span></button>
             <div class="title"><span class="ymm">2026 Toyota 4Runner</span><span class="price">$34,500</span></div>
-            <button class="circle-btn" id="save" type="button" aria-pressed="false" aria-label="Save vehicle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.7 4.7 0 018-3.4A4.7 4.7 0 0120 10c0 5.700-8 11-8 11z" stroke="#0b1220" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+            <button class="circle-btn" id="save" type="button" aria-pressed="false" aria-label="Save vehicle"><i class="fa fa-heart" aria-hidden="true">&#xf004;</i></button>
           </div>
           <div class="sub head-sub"><span class="trim">TRD Off-Road 4WD</span><span class="meta"><span><i class="ico ico-gauge" aria-hidden="true"></i>32,500 mi</span><span aria-hidden="true">·</span><span><i class="ico ico-pin" aria-hidden="true"></i>Burlington, MA</span></span></div>
         </div>
