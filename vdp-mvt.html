@@ -556,7 +556,20 @@
   }
   const yFor = (name) => heights.full - heights[name];       // translateY in px (0 = full)
 
+  /* While dragging down from full, bring the gallery and tray back with the finger instead of waiting for release. */
+  // Set to false to go back to the old behavior (gallery and tray wait until release).
+  const DRAG_FEEDBACK = true;
+  function dragFeedback(y) {
+    if (!DRAG_FEEDBACK || snap !== 'full') return;
+    const p = Math.min(1, Math.max(0, y / (yFor('peek') * .6)));
+    gallery.style.transition = 'none';
+    gallery.style.opacity = String(p);
+    if (y > 24) { tray.classList.remove('is-hidden'); tray.inert = false; }
+  }
+  function clearDragFeedback() { gallery.style.transition = ''; gallery.style.opacity = ''; }
+
   function setSnap(name, { announce = true, fromGallery = false } = {}) {
+    clearDragFeedback();
     snap = name;
     if (!fromGallery) userDragged = true;
     sheet.dataset.snap = name;
@@ -587,6 +600,7 @@
     // Rubber-band past the ends.
     y = y < min ? min + (y - min) * .25 : y > max ? max + (y - max) * .25 : y;
     sheet.style.setProperty('--sheet-y', y + 'px');
+    dragFeedback(y);
     drag.y = y;
   }
   function endDrag(e) {
@@ -616,7 +630,7 @@
   scroller.addEventListener('touchmove', (e) => {
     if (tY == null) return;
     const dy = e.touches[0].clientY - tY;
-    if (dy > 8 && scroller.scrollTop <= 0) { pulling = true; e.preventDefault(); sheet.classList.add('is-dragging'); sheet.style.setProperty('--sheet-y', Math.max(0, dy * .8) + 'px'); }
+    if (dy > 8 && scroller.scrollTop <= 0) { pulling = true; e.preventDefault(); sheet.classList.add('is-dragging'); sheet.style.setProperty('--sheet-y', Math.max(0, dy * .8) + 'px'); dragFeedback(Math.max(0, dy * .8)); }
   }, { passive: false });
   scroller.addEventListener('touchend', (e) => {
     if (!pulling) return;
