@@ -61,12 +61,12 @@
   .app-header {
     position: fixed; top: 0; left: 0; right: 0; z-index: 5;
     height: calc(var(--header-h) + env(safe-area-inset-top, 0px));
-    padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+    padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
     display: flex; align-items: center; justify-content: space-between;
     background: var(--midnight); color: #fff;
   }
   .back { display: flex; align-items: center; gap: 4px; background: none; border: 0; padding: 8px 0; font-size: 14px; font-weight: 500; color: #fff; }
-  .logo { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + var(--header-h) / 2); transform: translate(-50%, -50%); height: 22px; }
+  .logo { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + var(--header-h) / 2); transform: translate(-50%, -50%); height: 20px; }
   .hdr-actions { display: flex; gap: 18px; align-items: center; }
   .hdr-btn { background: none; border: 0; padding: 4px; color: #fff; position: relative; display: grid; place-items: center; }
   .badge { position: absolute; top: -2px; right: -4px; background: #f5333f; color: #fff; font-size: 10px; font-weight: 600; min-width: 16px; height: 16px; border-radius: 8px; display: grid; place-items: center; }
@@ -123,7 +123,7 @@
   .grabber::after { content: ""; position: absolute; left: 50%; top: 8px; width: 32px; height: 4px; margin-left: -16px; border-radius: 12px; background: var(--gray-500); opacity: .6; }
   .grabber:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 8px; }
   .head-row { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; }
-  .head-row .title { font-family: var(--font-dm); padding-top: 8px; text-align: center; font-size: 18px; font-weight: 700; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .head-row .title { font-family: var(--font-dm); letter-spacing: -0.2px; padding-top: 8px; text-align: center; font-size: 20px; font-weight: 700; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .head-row .title .price { display: none; }
   .sheet.is-condensed .title .price { display: inline; }
   .circle-btn { width: 40px; height: 32px; border-radius: 999px; border: 1px solid var(--stroke-secondary-1); background: var(--surface-primary-1); display: grid; place-items: center; padding: 0; }
@@ -144,20 +144,33 @@
   .price-card { background: #fff; border-radius: 16px; padding: 12px 16px; margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; }
   .price-card .divider { align-self: stretch; background: linear-gradient(#e0212f 50%, #0763d3 50%); width: 2px; }
   .price-col { text-align: center; }
-  .price-card .price { font-family: var(--font-dm); font-size: 24px; font-weight: 700; }
+  .price-card .price { font-family: var(--font-dm); letter-spacing: -0.2px; font-size: 24px; font-weight: 700; }
   .price s { font-size: 12px; color: var(--ink-2); font-weight: 400; margin-left: 4px; }
   .fees { display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 12px; color: var(--gray-600); }
   .fees span { text-decoration: underline; }
   .deal { text-align: center; border-left: 2px solid; border-image: linear-gradient(#e0212f 50%, #0763d3 50%) 1; }
-  .deal { font-family: var(--font-dm); }
-  .deal b { font-weight: 700; font-size: 15px; display: inline-flex; gap: 6px; align-items: center; }
+  .deal { font-family: var(--font-dm); letter-spacing: -0.2px; }
+  .deal b { font-weight: 700; font-size: 16px; display: inline-flex; gap: 6px; align-items: center; }
   .deal .deal-icon { display: block; width: 16px; height: 16px; flex: none; }
   .deal small { display: block; color: var(--ink-2); font-size: 12px; margin-top: 2px; }
 
   .cta-block { display: flex; flex-direction: column; gap: 8px; padding-top: 32px; }
   .btn { height: 44px; border-radius: 999px; border: 1px solid transparent; font-weight: 500; font-size: 16px; letter-spacing: .0125rem; cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
-  .btn-primary { color: #fff; background-color: var(--blue); background-image: linear-gradient(180deg, #0763d3 30%, #000049 140%); box-shadow: 0 1px 2px rgba(0,0,0,.12), inset 0 -4px 4px #00004929; transition: transform 200ms ease; }
-  .btn-primary:active { transform: scale(.99); }
+  /* Primary button: ported from VDP Primary Button Mod. Gradient stops are animatable so hover/press can shift them. */
+  @property --vdp-btn-stop-1 { syntax: '<percentage>'; inherits: false; initial-value: 20%; }
+  @property --vdp-btn-stop-2 { syntax: '<percentage>'; inherits: false; initial-value: 136%; }
+  .btn-primary {
+    color: #fff; background-color: var(--blue);
+    background-image: linear-gradient(180deg, #0763d3 var(--vdp-btn-stop-1), #000049 var(--vdp-btn-stop-2));
+    box-shadow: 0 1px 2px rgba(0,0,0,.12), inset 0 -4px 4px #00004929;
+    transition: --vdp-btn-stop-1 200ms ease, --vdp-btn-stop-2 200ms ease, transform 200ms ease, box-shadow 200ms ease;
+  }
+  /* Hover only on devices with a real hover-capable pointer (no sticky hover on touch) */
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover { --vdp-btn-stop-1: -12%; --vdp-btn-stop-2: 136%; }
+  }
+  .btn-primary:active { transform: scale(.99); box-shadow: 0 1px 2px rgba(0,0,0,0), inset 0 4px 4px #00004766; --vdp-btn-stop-1: -64%; --vdp-btn-stop-2: 120%; }
+  @media (prefers-reduced-motion: reduce) { .btn-primary { transition: none; } }
   .btn-secondary { background: #fff; border-color: var(--line); color: var(--midnight); }
   .btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
   .contact { display: flex; justify-content: center; gap: 32px; padding: 6px 0 4px; font-size: 15px; font-weight: 500; }
@@ -204,7 +217,7 @@
   /* Phone-sized viewports fill the screen edge to edge. Wide desktop windows keep the 430x932 phone column. */
   @media (min-width: 500px) and (min-height: 700px) {
     .app { max-width: 430px; max-height: 932px; padding-top: 0; }
-    .app-header { position: relative; top: auto; left: auto; right: auto; flex: none; height: var(--header-h); padding: 0 16px; }
+    .app-header { position: relative; top: auto; left: auto; right: auto; flex: none; height: var(--header-h); padding: 0 8px; }
     .logo { top: 50%; }
     .tray { position: absolute; }
     .edge-bottom { display: none; }
