@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000049">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet">
+<title>VDP mobile, MVT</title>
+<style>
+  @font-face { font-family: "Graphik"; src: url("fonts/Graphik-Regular-Web.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Graphik"; src: url("fonts/Graphik-Medium-Web.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+  @font-face { font-family: "Graphik"; src: url("fonts/Graphik-Semibold-Web.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+  @font-face { font-family: "FA Regular"; src: url("assets/fa-regular-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: block; }
+  @font-face { font-family: "FA Solid"; src: url("assets/fa-solid-900.woff2") format("woff2"); font-weight: 900; font-style: normal; font-display: block; }
+  :root {
+    --font-dm: "DM Sans", "Graphik", Helvetica, Arial, sans-serif;
+    --midnight: #000049;
+    /* Figma variables (VDP Redesign Q4 2026) */
+    --gray-500: #79828d;
+    --gray-600: #5e6976;            /* functional/gray */
+    --stroke-secondary-1: #d8dbde;
+    --surface-primary-1: #ffffff;
+    --red-500: #f5333f;
+    --blue-500: #0499fd;
+    --fog: #f4f6f9;
+    --ink: #0b1220;
+    --ink-2: #5b6674;
+    --line: #e3e7ed;
+    --blue: #0763d3;
+    --radius: 24px;
+    --header-h: 56px;
+    --top-full: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+    --col: 0px;          /* side inset for the fixed layers; widens on desktop to keep a 430px column */
+    --tray-h: 92px;
+    --tray-tuck: 36px;   /* how far the tray sits below the viewport edge (tucks it toward the Safari toolbar) */
+    /* Sheet snap heights (visible px). "full" is computed from the stage in JS. */
+    --snap-collapsed: 212px;
+    --snap-peek: 292px;      /* fallback; JS derives the real value from --peek-gap */
+    --tray-lift: 4px;        /* raises only the tray; sheet snap positions still use --tray-tuck */
+    --collapsed-gap: 8px;    /* space between the head (mileage line) and the top of the tray on gallery scroll */
+    --peek-gap: 16px;       /* space between the white price card and the top of the CTA tray onload */
+    --ease: cubic-bezier(.2, .7, .2, 1);
+    font-family: "Graphik", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  /* Keep html/body #000049 so the iOS status bar & Dynamic Island can never flash or fall back to white. */
+  html, body { margin: 0; background: var(--midnight); color: var(--ink); }
+  html { overflow-x: clip; scroll-padding-top: var(--top-full); }
+  /* DOCUMENT-SCROLL EXPERIMENT: the page itself scrolls (the sheet is in normal flow) so Safari can collapse its toolbar. */
+  button { font: inherit; color: inherit; }
+
+  /* ---------- App shell: flex column, never scrolls itself ---------- */
+  .app { width: 100%; margin: 0 auto; background: var(--midnight); position: relative; }
+  /* Fixed top bar so Safari 26's top fixedContainerEdges sampler explicitly reads #000049 alongside html/body + theme-color. */
+  .app-header {
+    position: fixed; top: 0; left: var(--col); right: var(--col); z-index: 5;
+    height: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--midnight); color: #fff;
+  }
+  .back { display: flex; align-items: center; gap: 4px; background: none; border: 0; height: 44px; padding: 0; font-size: 14px; letter-spacing: 0.2px; font-weight: 500; color: #fff; }
+  .logo { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + var(--header-h) / 2); transform: translate(-50%, -50%); height: 20px; }
+  .hdr-actions { display: flex; gap: 0; align-items: center; }
+  .hdr-btn { box-sizing: border-box; width: 44px; height: 44px; border-radius: 999px; background: none; border: 0; padding: 0; color: #fff; position: relative; display: grid; place-items: center; }
+  .fa { font-family: "FA Regular"; font-weight: 400; font-style: normal; font-size: 16px; line-height: 1; color: #fff; -webkit-font-smoothing: antialiased; }
+  .badge { position: absolute; top: 2px; right: 0; background: #f5333f; color: #fff; font-size: 10px; font-weight: 600; min-width: 16px; height: 16px; border-radius: 8px; display: grid; place-items: center; }
+
+  /* Header action modal */
+  .hdr-modal { border: 0; border-radius: 16px; padding: 24px; width: min(320px, calc(100% - 48px)); text-align: center; color: var(--ink); box-shadow: 0 8px 32px rgba(0,0,0,.3); }
+  .hdr-modal::backdrop { background: rgba(0,0,73,.6); }
+  .hdr-modal p { margin: 0 0 16px; font-size: 16px; font-weight: 600; }
+  .hdr-modal .btn { width: 100%; }
+
+  /* Stage = everything under the header. Gallery, sheet and tray all live here. */
+  .stage { background: var(--midnight); }
+  .vh-probe { position: fixed; top: 0; left: 0; width: 0; height: 100svh; visibility: hidden; pointer-events: none; }
+  /* Transparent run-in above the sheet: it lets touches reach the gallery behind it. JS sets its height. */
+  .sheet-spacer { height: 60vh; pointer-events: none; }
+
+  /* ---------- Gallery (scrollable) ---------- */
+  .gallery {
+    position: fixed; top: 0; bottom: 0; left: var(--col); right: var(--col); z-index: 1; padding-top: var(--top-full); overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: none; display: flex; flex-direction: column; gap: 4px;
+    padding-bottom: calc(var(--snap-peek) + var(--tray-h));
+  }
+  .gallery::-webkit-scrollbar { display: none; }
+  .gallery img { display: block; width: 100%; object-fit: cover; background: #dfe5ec; border-radius: 16px; }
+  .gallery .row { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .gallery .hero { aspect-ratio: 4 / 3; }
+  .gallery .row img { aspect-ratio: 4 / 3; }
+  .sponsored { position: absolute; top: 8px; left: 8px; z-index: 1; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; padding: 2px 8px; border-radius: 4px; }
+  .hero-wrap { position: relative; }
+  .more-photos { border-radius: 16px; background: linear-gradient(160deg, #a9d0f5, #7db4ea); padding: 28px 20px; color: var(--midnight); }
+  .more-photos h3 { margin: 0 0 8px; font-size: 28px; font-weight: 500; }
+  .more-photos p { margin: 0 0 16px; font-size: 15px; line-height: 1.4; }
+  .more-photos button { background: #fff; border: 0; border-radius: 999px; padding: 10px 18px; font-weight: 500; }
+
+  /* ---------- Sheet ---------- */
+  .sheet {
+    position: relative; min-height: calc(100lvh - var(--top-full));
+    background: var(--fog); border-radius: var(--radius) var(--radius) 0 0;
+    box-shadow: 0 -4px 24px rgba(0, 0, 73, .12);
+    z-index: 2;
+  }
+  .sheet-scroll {
+    padding-bottom: calc(var(--tray-h) + 24px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(var(--tray-h) - var(--tray-tuck) + 16px + env(safe-area-inset-bottom, 0px));
+  }
+  .sheet-scroll::-webkit-scrollbar { display: none; }
+
+  .sheet-head {
+    position: sticky; top: var(--top-full); z-index: 2; background: var(--fog);
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding: 8px 8px 8px;
+  }
+  /* Figma: Grabber Touchzone 120x32, centered at the top; bar 32x4, radius 12, #79828d at 60% */
+  .grabber { position: absolute; top: 0; left: 50%; width: 120px; height: 32px; margin-left: -60px; background: none; border: 0; padding: 0; cursor: grab; }
+  .grabber::after { content: ""; position: absolute; left: 50%; top: 8px; width: 32px; height: 4px; margin-left: -16px; border-radius: 12px; background: var(--gray-500); opacity: .6; }
+  .grabber:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 8px; }
+  .head-row { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; }
+  .head-row .circle-btn { align-self: start; }
+  .head-row .title { font-family: var(--font-dm); letter-spacing: -0.2px; padding: 12px 8px 0; text-align: center; font-size: 20px; font-weight: 700; line-height: 24px; white-space: nowrap; display: flex; justify-content: center; align-items: baseline; gap: 8px; min-width: 0; }
+  /* Condensed title: year/make/model truncates with an ellipsis; the price never does. */
+  .head-row .title .ymm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .head-row .title .price { display: none; flex: none; align-items: baseline; gap: 8px; }
+  .head-row .title .price::before { content: "•"; color: var(--gray-500); }
+  .sheet.is-condensed .title .price { display: inline-flex; }
+  .sheet.is-condensed .head-row .title { font-size: 16px; padding-top: 4px; }
+  /* On scroll the sticky head turns into a frosted bar over the content. */
+  .sheet.is-condensed .sheet-head { background: rgba(255,255,255,.6); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .circle-btn { width: 40px; height: 32px; border-radius: 999px; border: 1px solid var(--stroke-secondary-1); background: var(--surface-primary-1); display: grid; place-items: center; padding: 0; }
+  .circle-btn.guru-btn { border: 1px solid transparent; background: linear-gradient(var(--surface-primary-1), var(--surface-primary-1)) padding-box, linear-gradient(90deg, var(--red-500), var(--blue-500)) border-box; }
+  .sparkle { display: block; width: 18px; height: 16px; background: linear-gradient(135deg,#05317b,#0763d3); -webkit-mask: url(assets/sparkle.svg) center / contain no-repeat; mask: url(assets/sparkle.svg) center / contain no-repeat; }
+  .fa-heart { font-size: 20px; color: #0b1220; }
+  .circle-btn[aria-pressed="true"] .fa-heart { font-family: "FA Solid"; font-weight: 900; color: #e0212f; }
+  .sub { text-align: center; font-size: 14px; color: var(--ink-2); padding-top: 4px; }
+  .sub .trim { color: var(--ink); display: block; }
+  .sub .meta { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
+  .sub .meta > span { display: inline-flex; align-items: center; gap: 4px; }
+  /* Font Awesome light icons, tinted with the text color via mask (the SVGs have no fill of their own) */
+  .ico { width: 16px; height: 16px; flex: none; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+  .ico-gauge { --ico: url(assets/gauge-light-full.svg); }
+  .ico-pin { --ico: url(assets/location-dot-light-full.svg); }
+  .sheet.is-condensed .head-sub { display: none; }
+
+  .pad { padding: 0 12px; }
+  .price-card { background: #fff; border-radius: 16px; padding: 8px 12px; margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; }
+  .price-card .divider { align-self: stretch; background: linear-gradient(#e0212f 50%, #0763d3 50%); width: 2px; }
+  .price-col { text-align: center; }
+  .price-card .price { font-family: var(--font-dm); letter-spacing: -0.2px; font-size: 24px; font-weight: 700; }
+  .price s { font-size: 12px; color: var(--ink-2); font-weight: 400; margin-left: 4px; }
+  .fees { display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 12px; color: var(--gray-600); }
+  .fees span { text-decoration: underline; }
+  .deal { text-align: center; border-left: 2px solid; border-image: linear-gradient(#e0212f 50%, #0763d3 50%) 1; }
+  .deal { font-family: var(--font-dm); letter-spacing: -0.2px; }
+  .deal b { font-weight: 700; font-size: 16px; display: inline-flex; gap: 6px; align-items: center; }
+  .deal .deal-icon { display: block; width: 16px; height: 16px; flex: none; }
+  .deal small { display: block; color: var(--ink-2); font-size: 12px; margin-top: 2px; }
+
+  .cta-block { display: flex; flex-direction: column; gap: 8px; padding-top: 24px; padding-bottom: 24px; padding-left: 8px; padding-right: 8px; }
+  .btn { height: 44px; border-radius: 999px; border: 1px solid transparent; font-weight: 500; font-size: 16px; letter-spacing: .0125rem; cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
+  /* Primary button: ported from VDP Primary Button Mod. Gradient stops are animatable so hover/press can shift them. */
+  @property --vdp-btn-stop-1 { syntax: '<percentage>'; inherits: false; initial-value: 20%; }
+  @property --vdp-btn-stop-2 { syntax: '<percentage>'; inherits: false; initial-value: 136%; }
+  .btn-primary {
+    color: #fff; background-color: var(--blue);
+    background-image: linear-gradient(180deg, #0763d3 var(--vdp-btn-stop-1), #000049 var(--vdp-btn-stop-2));
+    box-shadow: 0 1px 2px rgba(0,0,0,.12), inset 0 -4px 4px #00004929;
+    transition: --vdp-btn-stop-1 200ms ease, --vdp-btn-stop-2 200ms ease, transform 200ms ease, box-shadow 200ms ease;
+  }
+  /* Hover only on devices with a real hover-capable pointer (no sticky hover on touch) */
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover { --vdp-btn-stop-1: -12%; --vdp-btn-stop-2: 136%; }
+  }
+  .btn-primary:active { transform: scale(.99); box-shadow: 0 1px 2px rgba(0,0,0,0), inset 0 4px 4px #00004766; --vdp-btn-stop-1: -64%; --vdp-btn-stop-2: 120%; }
+  /* Press state shared with the primary button: slight scale-down. */
+  .btn-secondary, .circle-btn, .hdr-btn, .back { transition: transform 200ms ease; -webkit-tap-highlight-color: transparent; }
+  .btn-secondary:active, .circle-btn:active, .hdr-btn:active, .back:active { transform: scale(.99); }
+  @media (prefers-reduced-motion: reduce) { .btn-secondary, .circle-btn, .hdr-btn, .back { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .btn-primary { transition: none; } }
+  .btn-secondary { background: #fff; border-color: var(--line); color: var(--midnight); }
+  .btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .contact { display: flex; justify-content: center; gap: 32px; padding: 6px 0 4px; font-size: 15px; font-weight: 500; }
+  .contact a { color: var(--ink); text-decoration: none; }
+
+  .card { background: #fff; border-radius: 20px; padding: 20px 16px; margin-top: 12px; }
+  .card h2 { text-align: center; font-size: 22px; font-weight: 700; letter-spacing: -0.2px; margin: 0 0 16px; }
+  .card h2::before { content: ""; display: block; width: 24px; height: 3px; margin: 0 auto 12px; background: linear-gradient(90deg, #e0212f 50%, #0763d3 50%); }
+  .specs { display: grid; grid-template-columns: 1fr 1fr; }
+  .specs > div { padding: 14px 4px; border-top: 1px dashed var(--line); font-size: 15px; font-weight: 500; }
+  .specs > div:nth-child(-n+2) { border-top: 0; }
+  .specs small { display: block; color: var(--ink-2); font-weight: 400; font-size: 13px; margin-bottom: 2px; }
+  .list-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px dashed var(--line); font-size: 15px; font-weight: 500; }
+  .list-row:first-of-type { border-top: 0; }
+  .list-row small { display: block; color: var(--ink-2); font-weight: 400; font-size: 14px; }
+  .list-row i { flex: none; width: 36px; height: 36px; border-radius: 50%; background: #eef1f5; }
+
+  .guru { margin-top: 12px; border-radius: 20px; padding: 28px 16px 20px; text-align: center; background: linear-gradient(180deg, #eef0f6, #f6e9ee); }
+  .sparkle.big { width: 44px; height: 38px; margin: 0 auto 12px; }
+  .guru h2 { font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -0.2px; margin: 0 0 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .chip { background: #fff; border: 1px solid var(--line); color: #3b2a7a; border-radius: 999px; padding: 8px 14px; font-size: 15px; }
+  .filler { height: 520px; }
+
+  /* Holds Safari 26's bottom Liquid Glass color at --fog when .tray slides away during full-sheet scroll.
+     Sits above .sheet (z-index: 2) and below .tray (z-index: 6), >10px tall, no pointer-events: none. */
+  .edge-bottom {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 12px;
+    background: var(--fog); z-index: 3;
+  }
+
+  /* ---------- CTA tray (fixed to viewport bottom on mobile so Safari 26 samples --fog on first paint) ---------- */
+  .tray {
+    position: fixed; left: var(--col); right: var(--col); bottom: calc((var(--tray-tuck) - var(--tray-lift)) * -1); z-index: 6;
+    height: calc(var(--tray-h) + env(safe-area-inset-bottom, 0px));
+    padding: 12px max(12px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+    display: flex; gap: 8px;
+    background: var(--fog); border-top: 1px solid var(--line);
+    transform: translate3d(0, 0, 0); transition: transform 260ms var(--ease);
+  }
+  /* Exit: softer start (ease-in-out) and a bit longer than the 260ms ease-out return. */
+  .tray.is-hidden { transform: translate3d(0, 100%, 0); transition-duration: 380ms; transition-timing-function: cubic-bezier(.4, 0, .2, 1); }
+  .tray .btn { flex: 1; padding: 0 12px; font-size: 15px; white-space: nowrap; }
+
+  /* Phone-sized viewports fill the screen edge to edge. Wide desktop windows keep the 430x932 phone column. */
+  @media (min-width: 500px) and (min-height: 700px) {
+    :root { --col: max(0px, calc((100vw - 430px) / 2)); }
+    .edge-bottom { display: none; }
+  }
+
+  /* Corner shape where the browser supports corner-shape (Chrome/Edge 139+; Safari support unconfirmed). Set to `round` for now (the default curve); switch to `squircle` to try squircles.
+     Pills (buttons, circle buttons) are left alone: a squircle on a fully rounded end looks boxy. */
+  @supports (corner-shape: round) {
+    .sheet, .sheet-head, .gallery img, .more-photos, .card, .price-card, .guru { corner-shape: round; }
+  }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .sheet, .tray { transition: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="app-header">
+    <button class="back" type="button" data-modal="Back to SRP" aria-label="Back to all results">
+      <svg width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true"><path d="M7 1L1 7l6 6" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>All results
+    </button>
+    <img class="logo" src="assets/cargurus-logo.png" alt="CarGurus">
+    <div class="hdr-actions">
+      <button class="hdr-btn" type="button" aria-label="Search" data-modal="Opened global search"><i class="fa" aria-hidden="true">&#xf002;</i></button>
+      <button class="hdr-btn" type="button" aria-label="Account, 4 notifications" data-modal="Open account nav"><i class="fa" aria-hidden="true">&#xf007;</i><span class="badge" aria-hidden="true">4</span></button>
+    </div>
+  </header>
+
+  <dialog class="hdr-modal" id="hdrModal" aria-labelledby="hdrModalText">
+    <p id="hdrModalText"></p>
+    <form method="dialog"><button class="btn btn-secondary" type="submit" autofocus>Close</button></form>
+  </dialog>
+
+  <main class="stage" id="stage">
+    <div class="vh-probe" id="vhProbe" aria-hidden="true"></div>
+    <!-- Gallery: its own scroll container -->
+    <div class="gallery" id="gallery" tabindex="0" role="region" aria-label="Photo gallery">
+      <div class="hero-wrap"><span class="sponsored">Sponsored</span><img class="hero" src="assets/gallery/vdp-hero.webp" alt="White 2026 Toyota 4Runner, front three-quarter view"></div>
+      <div class="row">
+        <img src="assets/gallery/vdp-thumb-1.webp" alt="Rear of the 4Runner">
+        <img src="assets/gallery/vdp-thumb-2.webp" alt="Rear three-quarter view">
+      </div>
+      <img src="assets/gallery/vdp-thumb-3.webp" alt="Interior, front seats" style="aspect-ratio:4/3">
+      <img src="assets/gallery/vdp-thumb-1-1.webp" alt="Interior, rear seats" style="aspect-ratio:4/3">
+      <img src="assets/gallery/vdp-thumb-2-1.webp" alt="Rear cabin and screens" style="aspect-ratio:4/3">
+      <div class="row">
+        <img src="assets/gallery/vdp-thumb-1.webp" alt="Rear of the 4Runner, second view">
+        <img src="assets/gallery/vdp-thumb-2.webp" alt="Rear three-quarter view, second view">
+      </div>
+      <img src="assets/gallery/vdp-thumb-3.webp" alt="Interior, front seats, second view" style="aspect-ratio:4/3">
+      <div class="more-photos"><h3>Want more photos?</h3><p>Contact the dealership for more photos and custom options. Cosmetic imperfection photos are also available upon request.</p><button type="button">Request more photos</button></div>
+    </div>
+
+    <!-- Sheet: non-modal bottom sheet over the gallery. Snaps: collapsed / peek / full -->
+    <div class="sheet-spacer" id="spacer" aria-hidden="true"></div>
+    <section class="sheet" id="sheet" data-snap="peek" aria-label="Vehicle details">
+      <div class="sheet-scroll" id="sheetScroll">
+        <div class="sheet-head" id="sheetHead">
+          <button class="grabber" id="grabber" type="button" aria-expanded="false" aria-controls="sheetScroll" aria-label="Vehicle details. Expand or collapse"></button>
+          <div class="head-row">
+            <button class="circle-btn guru-btn" type="button" aria-label="Ask Guru"><span class="sparkle" aria-hidden="true"></span></button>
+            <div class="title"><span class="ymm">2026 Toyota 4Runner</span><span class="price">$34,500</span></div>
+            <button class="circle-btn" id="save" type="button" aria-pressed="false" aria-label="Save vehicle"><i class="fa fa-heart" aria-hidden="true">&#xf004;</i></button>
+          </div>
+          <div class="sub head-sub"><span class="trim">TRD Off-Road 4WD</span><span class="meta"><span><i class="ico ico-gauge" aria-hidden="true"></i>32,500 mi</span><span aria-hidden="true">·</span><span><i class="ico ico-pin" aria-hidden="true"></i>Burlington, MA</span></span></div>
+        </div>
+
+        <div class="pad">
+          <div class="price-card">
+            <div class="price-col"><div class="price">$42,197<s>$43,900</s></div><a class="fees" href="#"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M1.5 6.5l3 3 6-7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Price Includes fees</span></a></div>
+            <div class="deal"><b><img class="deal-icon" src="assets/deal-arrow.png" width="16" height="16" alt="">Good Deal</b><small>$2,000 below</small></div>
+          </div>
+
+          <!-- Inline CTA block: the tray hides while this is visible -->
+          <div class="cta-block" id="ctaBlock">
+            <button class="btn btn-primary" type="button">Check availability</button>
+            <button class="btn btn-secondary" type="button">See finance &amp; trade-in options</button>
+            <div class="contact"><a href="tel:7814567890">Call (781) 456-7890</a><a href="sms:7814567890">Text</a></div>
+          </div>
+
+          <section class="card" aria-labelledby="h-feat">
+            <h2 id="h-feat">Features</h2>
+            <div class="specs">
+              <div><small>Exterior color</small>Silver</div><div><small>Interior color</small>Black</div>
+              <div><small>Drivetrain</small>All Wheel Drive</div><div><small>Fuel type</small>Flex fuel vehicle</div>
+              <div><small>MPG</small>XX city / XX highway</div><div><small>Engine</small>3.3L V6</div>
+              <div><small>Battery charge time</small>8 hours</div><div><small>Battery</small>206 miles</div>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="h-hist">
+            <h2 id="h-hist">Vehicle history</h2>
+            <div class="list-row"><span>Clean title<small>No issues reported.</small></span><i></i></div>
+            <div class="list-row"><span>1 accident reported<small>No damage reported.</small></span><i></i></div>
+            <div class="list-row"><span>3 previous owners<small>Vehicle has 3 previous owners.</small></span><i></i></div>
+          </section>
+
+          <section class="card" aria-labelledby="h-price">
+            <h2 id="h-price">Price &amp; dealership</h2>
+            <div class="list-row"><span>Price decreased<small>Price went down by $1,673</small></span><i></i></div>
+            <div class="list-row"><span>66 days at this dealership<small>66 days on CarGurus · 4 saves</small></span><i></i></div>
+          </section>
+
+          <section class="guru" aria-labelledby="h-guru">
+            <span class="sparkle big" aria-hidden="true"></span>
+            <h2 id="h-guru">Want to dig into this car?<br>Ask Guru anything…</h2>
+            <div class="chips"><span class="chip">Special features</span><span class="chip">Fuel economy</span><span class="chip">Why is this a Good Deal?</span><span class="chip">Ask about availability</span><span class="chip">Vehicle history</span></div>
+          </section>
+          <div class="filler" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="edge-bottom" aria-hidden="true"></div>
+
+    <!-- Tray: fixed to viewport bottom on mobile, absolute inside stage on desktop -->
+    <div class="tray" id="tray" role="group" aria-label="Contact actions">
+      <button class="btn btn-primary" type="button">Check availability</button>
+      <button class="btn btn-secondary" type="button">Finance &amp; trade-in</button>
+    </div>
+  </main>
+
+  <div class="sr-only" id="live" aria-live="polite"></div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const sheet = $('sheet'), head = $('sheetHead'), spacer = $('spacer'), probe = $('vhProbe');
+  const appHeader = document.querySelector('.app-header');
+  const priceCard = document.querySelector('.price-card'), grabber = $('grabber'), gallery = $('gallery'), tray = $('tray'), cta = $('ctaBlock'), live = $('live');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const SNAPS = ['collapsed', 'peek', 'full'];
+  const LABEL = { collapsed: 'Details collapsed', peek: 'Details partly open', full: 'Details fully open' };
+  // target[name] = window.scrollY at which that snap is reached. collapsed = 0 (the sheet sits at its lowest).
+  let snap = 'peek', target = { collapsed: 0, peek: 0, full: 0 };
+  let programmatic = false, progT, settleT, touching = false;
+
+  history.scrollRestoration = 'manual';
+  const cssPx = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+  const offsetWithin = (el, root) => { let y = 0; while (el && el !== root) { y += el.offsetTop; el = el.offsetParent; } return y; };
+
+  function measure() {
+    const wasCondensed = sheet.classList.contains('is-condensed');
+    sheet.classList.remove('is-condensed');                 // measure at the full-size head
+    const VH = probe.offsetHeight;                           // 100svh: stable while Safari's toolbar collapses
+    const topFull = appHeader.offsetHeight, stageH = VH - topFull;
+    const trayVisible = tray.offsetHeight - cssPx('--tray-tuck');
+    // Visible sheet heights. Peek = price card bottom + gap + visible tray; collapsed = head bottom + gap + visible tray.
+    let hP = offsetWithin(priceCard, sheet) + priceCard.offsetHeight + cssPx('--peek-gap') + trayVisible;
+    let hC = head.offsetHeight + cssPx('--collapsed-gap') + trayVisible;
+    hP = Math.min(hP, stageH * .72);
+    hC = Math.min(hC, hP - 40);
+    spacer.style.height = (VH - hC) + 'px';                  // sheet top sits here at scrollY 0 (= collapsed)
+    target = { collapsed: 0, peek: hP - hC, full: stageH - hC };
+    if (wasCondensed) sheet.classList.add('is-condensed');
+  }
+
+  function mark(name, announce) {
+    snap = name;
+    sheet.dataset.snap = name;
+    grabber.setAttribute('aria-expanded', String(name === 'full'));
+    updateScrollState();
+    if (announce) live.textContent = LABEL[name];
+  }
+  function goTo(name, { instant = false, announce = true } = {}) {
+    mark(name, announce);
+    clearTimeout(progT);
+    programmatic = !instant;
+    window.scrollTo({ top: target[name], behavior: instant || reduce.matches ? 'auto' : 'smooth' });
+    if (programmatic) progT = setTimeout(() => { programmatic = false; settle(); }, 800);
+  }
+
+  /* Native scrolling moves the sheet. When scrolling stops between snaps, glide to the nearest one. */
+  function settle() {
+    if (touching || programmatic) return;
+    const y = window.scrollY;
+    if (y >= target.full - 1) { if (snap !== 'full') mark('full', true); return; }
+    let best = 'collapsed', bestD = Infinity;
+    for (const n of SNAPS) { const d = Math.abs(target[n] - y); if (d < bestD) { bestD = d; best = n; } }
+    if (bestD < 2) { if (best !== snap) mark(best, true); return; }
+    goTo(best);
+  }
+  window.addEventListener('scroll', () => {
+    updateScrollState();
+    if (programmatic) { if (Math.abs(window.scrollY - target[snap]) < 1.5) { programmatic = false; clearTimeout(progT); } return; }
+    clearTimeout(settleT); settleT = setTimeout(settle, 140);
+  }, { passive: true });
+  document.addEventListener('touchstart', () => { touching = true; programmatic = false; clearTimeout(progT); clearTimeout(settleT); }, { passive: true });
+  const touchDone = () => { touching = false; clearTimeout(settleT); settleT = setTimeout(settle, 140); };
+  document.addEventListener('touchend', touchDone, { passive: true });
+  document.addEventListener('touchcancel', touchDone, { passive: true });
+
+  /* ----- Keyboard (APG-style): the grabber steps through snap points ----- */
+  grabber.addEventListener('keydown', (e) => {
+    const i = SNAPS.indexOf(snap);
+    if (e.key === 'ArrowUp' && i < 2) { e.preventDefault(); goTo(SNAPS[i + 1]); }
+    else if (e.key === 'ArrowDown' && i > 0) { e.preventDefault(); goTo(SNAPS[i - 1]); }
+    else if (e.key === 'Escape' && snap === 'full') { goTo('peek'); }
+  });
+  grabber.addEventListener('click', () => goTo(snap === 'full' ? 'peek' : 'full'));
+
+  /* ----- Scroll-linked state: condensed header + CTA tray visibility ----- */
+  function updateScrollState() {
+    const y = window.scrollY, atFull = y >= target.full - 1;
+    sheet.classList.toggle('is-condensed', atFull && y - target.full > 56);
+    // Tray: shown on load, hides once the inline CTA block is on screen at full height, returns when it scrolls out.
+    let hide = false;
+    if (atFull) {
+      const c = cta.getBoundingClientRect(), h = head.getBoundingClientRect();
+      hide = c.bottom > h.bottom + 8 && c.top < window.innerHeight;
+    }
+    tray.classList.toggle('is-hidden', hide);
+    tray.inert = hide;
+  }
+
+  /* ----- Gallery scroll lowers the sheet; scrolling back to the top restores it ----- */
+  gallery.addEventListener('scroll', () => {
+    if (snap === 'full') return;
+    if (gallery.scrollTop > 12 && snap === 'peek') goTo('collapsed', { announce: false });
+    else if (gallery.scrollTop <= 2 && snap === 'collapsed') goTo('peek', { announce: false });
+  }, { passive: true });
+
+  $('save').addEventListener('click', (e) => {
+    const b = e.currentTarget, on = b.getAttribute('aria-pressed') !== 'true';
+    b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Saved. Remove from saved' : 'Save vehicle');
+  });
+
+  const resync = () => { measure(); if (snap === 'full') updateScrollState(); else goTo(snap, { instant: true, announce: false }); };
+  new ResizeObserver(resync).observe(probe);
+  resync();
+  document.fonts?.ready.then(resync);
+})();
+  // Header actions open a simple modal describing what they would do.
+  const hdrModal = document.getElementById('hdrModal');
+  document.querySelectorAll('.app-header [data-modal]').forEach((b) => b.addEventListener('click', () => {
+    document.getElementById('hdrModalText').textContent = b.dataset.modal;
+    hdrModal.showModal();
+  }));
+</script>
+</body>
+</html>
