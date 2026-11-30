@@ -130,9 +130,10 @@
   .sheet-scroll::-webkit-scrollbar { display: none; }
 
   .sheet-head {
-    position: sticky; top: 0; z-index: 2; background: var(--fog);
+    position: sticky; top: 0; z-index: 2; background: rgba(255,255,255,0);
     border-radius: var(--radius) var(--radius) 0 0;
     padding: 8px 8px 8px; cursor: grab; touch-action: none;
+    transition: background-color 240ms var(--ease), -webkit-backdrop-filter 240ms var(--ease), backdrop-filter 240ms var(--ease);
   }
   /* Figma: Grabber Touchzone 120x32, centered at the top; bar 32x4, radius 12, #79828d at 60% */
   .grabber { position: absolute; top: 0; left: 50%; width: 120px; height: 32px; margin-left: -60px; background: none; border: 0; padding: 0; cursor: grab; }
@@ -140,15 +141,19 @@
   .grabber:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 8px; }
   .head-row { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; }
   .head-row .circle-btn { align-self: start; }
-  .head-row .title { font-family: var(--font-dm); letter-spacing: -0.2px; padding: 12px 8px 0; text-align: center; font-size: 20px; font-weight: 700; line-height: 24px; white-space: nowrap; display: flex; justify-content: center; align-items: baseline; gap: 8px; min-width: 0; }
-  /* Condensed title: year/make/model truncates with an ellipsis; the price never does. */
-  .head-row .title .ymm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .head-row .title .price { display: none; flex: none; align-items: baseline; gap: 8px; }
-  .head-row .title .price::before { content: "•"; color: var(--gray-500); }
-  .sheet.is-condensed .title .price { display: inline-flex; }
-  .sheet.is-condensed .head-row .title { font-size: 16px; padding-top: 4px; }
-  /* On scroll the sticky head turns into a frosted bar over the content. */
+  /* Sticky bar title: hidden at rest, fades in (with the frosted bar) once the intro below has scrolled under the bar. */
+  .mini-title { font-family: var(--font-dm); letter-spacing: -0.2px; font-size: 16px; font-weight: 700; line-height: 24px; white-space: nowrap; padding: 0 8px;
+    display: flex; justify-content: center; align-items: baseline; gap: 8px; min-width: 0;
+    opacity: 0; transform: translateY(6px); transition: opacity 240ms var(--ease), transform 240ms var(--ease); }
+  .mini-title .ymm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* year/make/model truncates; price never does */
+  .mini-title .price { flex: none; display: inline-flex; align-items: baseline; gap: 8px; }
+  .mini-title .price::before { content: "•"; color: var(--gray-500); }
+  .sheet.is-condensed .mini-title { opacity: 1; transform: none; }
   .sheet.is-condensed .sheet-head { background: rgba(255,255,255,.6); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  /* Intro (title, trim, meta) scrolls with the content. It tucks up under the transparent bar so the big title sits between the buttons. */
+  .sheet-intro { position: relative; z-index: 1; margin-top: -40px; padding: 0 8px 8px; }
+  .intro-title { margin: 0; font-family: var(--font-dm); letter-spacing: -0.2px; padding: 12px 48px 0; text-align: center; font-size: 20px; font-weight: 700; line-height: 24px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .circle-btn { width: 40px; height: 32px; border-radius: 999px; border: 1px solid var(--stroke-secondary-1); background: var(--surface-primary-1); display: grid; place-items: center; padding: 0; }
   .circle-btn.guru-btn { border: 1px solid transparent; background: linear-gradient(var(--surface-primary-1), var(--surface-primary-1)) padding-box, linear-gradient(90deg, var(--red-500), var(--blue-500)) border-box; }
   .sparkle { display: block; width: 18px; height: 16px; background: linear-gradient(135deg,#05317b,#0763d3); -webkit-mask: url(assets/sparkle.svg) center / contain no-repeat; mask: url(assets/sparkle.svg) center / contain no-repeat; }
@@ -162,7 +167,6 @@
   .ico { width: 16px; height: 16px; flex: none; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
   .ico-gauge { --ico: url(assets/gauge-light-full.svg); }
   .ico-pin { --ico: url(assets/location-dot-light-full.svg); }
-  .sheet.is-condensed .head-sub { display: none; }
 
   .pad { padding: 0 12px; }
   .price-card { background: #fff; border-radius: 16px; padding: 8px 12px; margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; }
@@ -316,7 +320,7 @@
   }
 
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  @media (prefers-reduced-motion: reduce) { .sheet, .gallery, .tray { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .sheet, .sheet-head, .mini-title, .gallery, .tray { transition: none; } }
 </style>
 </head>
 <body>
@@ -363,10 +367,13 @@
           <button class="grabber" id="grabber" type="button" aria-expanded="false" aria-controls="sheetScroll" aria-label="Vehicle details. Expand or collapse"></button>
           <div class="head-row">
             <button class="circle-btn guru-btn" type="button" aria-label="Ask Guru"><span class="sparkle" aria-hidden="true"></span></button>
-            <div class="title"><span class="ymm">2026 Toyota 4Runner</span><span class="price">$34,500</span></div>
+            <div class="mini-title" aria-hidden="true"><span class="ymm">2026 Toyota 4Runner</span><span class="price">$34,500</span></div>
             <button class="circle-btn" id="save" type="button" aria-pressed="false" aria-label="Save vehicle"><i class="fa fa-heart" aria-hidden="true">&#xf004;</i></button>
           </div>
-          <div class="sub head-sub"><span class="trim">TRD Off-Road 4WD</span><span class="meta"><span><i class="ico ico-gauge" aria-hidden="true"></i>32,500 mi</span><span aria-hidden="true">·</span><span><i class="ico ico-pin" aria-hidden="true"></i>Burlington, MA</span></span></div>
+        </div>
+        <div class="sheet-intro" id="sheetIntro">
+          <h2 class="intro-title">2026 Toyota 4Runner</h2>
+          <div class="sub"><span class="trim">TRD Off-Road 4WD</span><span class="meta"><span><i class="ico ico-gauge" aria-hidden="true"></i>32,500 mi</span><span aria-hidden="true">·</span><span><i class="ico ico-pin" aria-hidden="true"></i>Burlington, MA</span></span></div>
         </div>
 
         <div class="pad">
@@ -524,7 +531,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const stage = $('stage'), sheet = $('sheet'), scroller = $('sheetScroll'), head = $('sheetHead');
-  const priceCard = document.querySelector('.price-card'), grabber = $('grabber'), gallery = $('gallery'), tray = $('tray'), cta = $('ctaBlock'), live = $('live');
+  const intro = $('sheetIntro'), priceCard = document.querySelector('.price-card'), grabber = $('grabber'), gallery = $('gallery'), tray = $('tray'), cta = $('ctaBlock'), live = $('live');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const SNAPS = ['collapsed', 'peek', 'full'];
   const LABEL = { collapsed: 'Details collapsed', peek: 'Details partly open', full: 'Details fully open' };
@@ -540,8 +547,9 @@
     const trayVisible = tray.offsetHeight - cssPx('--tray-tuck');
     if (card.height) heights.peek = cardBottom + cssPx('--peek-gap') + trayVisible;
     // Collapsed = bottom of the head block + gap + visible tray, so the head sits just above the tray.
-    const headBottom = head.getBoundingClientRect().bottom - sheetTop;
-    if (headBottom > 0) heights.collapsed = headBottom + cssPx('--collapsed-gap') + trayVisible;
+    // Collapsed = bottom of the intro (mileage line) + gap + visible tray, so the details sit just above the tray.
+    const introBottom = intro.getBoundingClientRect().bottom - sheetTop + scroller.scrollTop;
+    if (introBottom > 0) heights.collapsed = introBottom + cssPx('--collapsed-gap') + trayVisible;
     // Never let peek exceed ~70% of a short stage.
     heights.peek = Math.min(heights.peek, H * .72);
     heights.collapsed = Math.min(heights.collapsed, heights.peek - 40);
@@ -628,7 +636,8 @@
 
   /* ----- Scroll-linked state: condensed header + CTA tray visibility ----- */
   function updateScrollState() {
-    const condensed = snap === 'full' && scroller.scrollTop > 56;
+    // Condensed once the intro (title, trim, meta) has scrolled up under the sticky bar.
+    const condensed = snap === 'full' && intro.getBoundingClientRect().bottom <= head.getBoundingClientRect().bottom;
     sheet.classList.toggle('is-condensed', condensed);
     // Tray: shown on load, hides once the inline CTA block is on screen at full height,
     // returns when that block scrolls out of view.
