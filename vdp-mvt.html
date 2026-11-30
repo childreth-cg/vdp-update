@@ -115,7 +115,7 @@
   .sheet.is-dragging { transition: none; }
   /* Full snap: the gallery fades out so no photo shows through the sheet's rounded corners. */
   .gallery { transition: opacity 400ms var(--ease); }
-  .stage:has(.sheet[data-snap="full"]) .gallery { opacity: 0; }
+  .stage:has(.sheet[data-snap="full"]) .gallery { opacity: 0; transition-delay: 200ms; } /* fade-out waits a beat; fade-in is immediate */
   .sheet[data-snap="full"] { touch-action: pan-y; }
   .sheet[data-snap="full"] .sheet-scroll { overflow-y: auto; }
   .sheet-scroll {
