@@ -5,7 +5,7 @@ Two takes on the same mobile vehicle detail page (VDP). Both have a persistent h
 | File | Approach | Status |
 |---|---|---|
 | `vdp-mvt.html` | **Controlled sheet.** The page never scrolls; inner containers scroll and JS moves the sheet. | Current. Recommended. |
-| `vdp-mvt-docscroll.html` | **Native document scroll.** The sheet is in normal page flow and the browser scrolls it. | Experiment. Untested on device when written; felt less controlled in testing. |
+| `vdp-mvt-docscroll.html` | **Native document scroll.** The sheet is in normal page flow and the browser scrolls it. | Experiment (frozen at an earlier UI snapshot—predates `.edge-fade`, the `.sheet-intro`/`.mini-title` frosted bar, gallery fade at `full`, and Vehicle Details accordion). Untested on device when written; felt less controlled in testing. |
 
 Related references: `vdp-mvt-gemini.html` and `gemini.md` (the alternative that informed the fixed header/tray and bottom-tint fix), and `VDP-Phone.html` (an earlier prototype that uses native document scroll).
 
@@ -16,7 +16,7 @@ The project started from the React Aria Sheet component as a reference: https://
 - **Nothing from React Aria is used in the code.** There is no package, no import and no copied source. The sheet is plain HTML, CSS and JS.
 - **Why not:** this prototype needs a non-modal bottom sheet with three snap positions over a still-scrollable gallery. It also needs to stay plain HTML/CSS/JS. I didn't confirm whether React Aria's Sheet supports that, so treat the "why not" as a design decision, not a verified comparison.
 - **What was used instead:** the WAI-ARIA Authoring Practices (APG) patterns, applied by hand:
-  - `role="region"` on the sheet with an `aria-label`.
+  - `<section aria-label="Vehicle details">` on the sheet (implicit `region` landmark; `.gallery` uses an explicit `role="region"`).
   - A grabber `<button>` with `aria-expanded` and `aria-controls`.
   - Arrow Up/Down, Enter, Space and Escape on the grabber.
   - A polite live region that announces "Details collapsed / partly open / fully open".
@@ -32,7 +32,7 @@ The project started from the React Aria Sheet component as a reference: https://
   - Rubber-banding at 25% past the ends.
   - A touch pull-down collapses the sheet from full when the content is scrolled to the top.
   - The snap animation is `transform 400ms cubic-bezier(.2, .7, .2, 1)`.
-- Snap heights are computed from the layout in `measure()` (price card bottom for peek, head bottom for collapsed), so they follow content changes.
+- Snap heights are computed from the layout in `measure()` (price card bottom for peek, `#sheetIntro` bottom for collapsed), so they follow content changes.
 - Keyboard and ARIA: the grabber is a button with `aria-expanded` and `aria-controls`, supports Arrow Up/Down, Enter, Space and Escape, and announces changes through a live region.
 
 **Pros**
@@ -87,7 +87,7 @@ These are general iOS Safari behaviors with document scrolling. They were not re
 
 ## Recommendation
 
-Use `vdp-mvt.html` for the prototype. A controlled, repeatable sheet matters more for design review than a collapsing toolbar. Revisit `vdp-mvt-docscroll.html` only if the toolbar behavior becomes a requirement. If so, the next thing to try is CSS `scroll-snap-type: y mandatory` with `scroll-snap-stop: always` at the three positions, replacing the JS settle step.
+Use `vdp-mvt.html` for the prototype. A controlled, repeatable sheet matters more for design review than a collapsing toolbar. Revisit `vdp-mvt-docscroll.html` only if the toolbar behavior becomes a requirement. If so, the next thing to try is CSS scroll snap (`scroll-snap-type: y proximity`, or a snap layout that doesn’t trap scrolling below `full`—avoid `y mandatory` with only those three stops, since releasing a scroll further down the page would snap back up to `full`).
 
 ## Running it
 
