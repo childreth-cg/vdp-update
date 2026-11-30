@@ -20,12 +20,13 @@
     --line: #e3e7ed;
     --blue: #0763d3;
     --radius: 24px;
-    --header-h: 52px;
+    --header-h: 56px;
     --tray-h: 92px;
     --tray-tuck: 36px;   /* how far the tray sits below the viewport edge (tucks it toward the Safari toolbar) */
     /* Sheet snap heights (visible px). "full" is computed from the stage in JS. */
     --snap-collapsed: 212px;
     --snap-peek: 292px;      /* fallback; JS derives the real value from --peek-gap */
+    --tray-lift: 4px;        /* raises only the tray; sheet snap positions still use --tray-tuck */
     --collapsed-gap: 8px;    /* space between the head (mileage line) and the top of the tray on gallery scroll */
     --peek-gap: 24px;       /* space between the white price card and the top of the CTA tray onload */
     --ease: cubic-bezier(.2, .7, .2, 1);
@@ -170,7 +171,7 @@
 
   /* ---------- CTA tray (fixed to viewport bottom on mobile so Safari 26 samples --fog on first paint) ---------- */
   .tray {
-    position: fixed; left: 0; right: 0; bottom: calc(var(--tray-tuck) * -1); z-index: 6;
+    position: fixed; left: 0; right: 0; bottom: calc((var(--tray-tuck) - var(--tray-lift)) * -1); z-index: 6;
     height: calc(var(--tray-h) + env(safe-area-inset-bottom, 0px));
     padding: 12px max(12px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
     display: flex; gap: 8px;
