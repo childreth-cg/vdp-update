@@ -171,7 +171,7 @@
   .deal .deal-icon { display: block; width: 16px; height: 16px; flex: none; }
   .deal small { display: block; color: var(--ink-2); font-size: 12px; margin-top: 2px; }
 
-  .cta-block { display: flex; flex-direction: column; gap: 8px; padding-top: 24px; }
+  .cta-block { display: flex; flex-direction: column; gap: 8px; padding-top: 24px; padding-bottom: 24px; }
   .btn { height: 44px; border-radius: 999px; border: 1px solid transparent; font-weight: 500; font-size: 16px; letter-spacing: .0125rem; cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
   /* Primary button: ported from VDP Primary Button Mod. Gradient stops are animatable so hover/press can shift them. */
   @property --vdp-btn-stop-1 { syntax: '<percentage>'; inherits: false; initial-value: 20%; }
@@ -232,7 +232,8 @@
     background: var(--fog); border-top: 1px solid var(--line);
     transform: translate3d(0, 0, 0); transition: transform 260ms var(--ease);
   }
-  .tray.is-hidden { transform: translate3d(0, 100%, 0); }
+  /* Exit: softer start (ease-in-out) and a bit longer than the 260ms ease-out return. */
+  .tray.is-hidden { transform: translate3d(0, 100%, 0); transition-duration: 380ms; transition-timing-function: cubic-bezier(.4, 0, .2, 1); }
   .tray .btn { flex: 1; padding: 0 12px; font-size: 15px; white-space: nowrap; }
 
   /* Phone-sized viewports fill the screen edge to edge. Wide desktop windows keep the 430x932 phone column. */
