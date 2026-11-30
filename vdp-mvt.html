@@ -142,11 +142,11 @@
   .head-row { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; }
   .head-row .circle-btn { align-self: start; }
   /* Sticky bar title: hidden at rest, fades in (with the frosted bar) once the intro below has scrolled under the bar. */
-  .mini-title { font-family: var(--font-dm); letter-spacing: -0.2px; font-size: 16px; font-weight: 700; line-height: 24px; white-space: nowrap; padding: 0 8px;
-    display: flex; justify-content: center; align-items: baseline; gap: 8px; min-width: 0;
+  .mini-title { font-family: var(--font-dm); letter-spacing: -0.2px; font-size: 16px; font-weight: 700; line-height: 24px; white-space: nowrap; padding: 4px 8px 0;
+    display: flex; justify-content: center; align-items: baseline; gap: 4px; min-width: 0;
     opacity: 0; transform: translateY(6px); transition: opacity 240ms var(--ease), transform 240ms var(--ease); }
   .mini-title .ymm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* year/make/model truncates; price never does */
-  .mini-title .price { flex: none; display: inline-flex; align-items: baseline; gap: 8px; }
+  .mini-title .price { flex: none; display: inline-flex; align-items: baseline; gap: 4px; }
   .mini-title .price::before { content: "•"; color: var(--gray-500); }
   .sheet.is-condensed .mini-title { opacity: 1; transform: none; }
   .sheet.is-condensed .sheet-head { background: rgba(255,255,255,.6); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
@@ -203,7 +203,16 @@
   .btn-secondary:active, .circle-btn:active, .hdr-btn:active, .back:active { transform: scale(.99); }
   @media (prefers-reduced-motion: reduce) { .btn-secondary, .circle-btn, .hdr-btn, .back { transition: none; } }
   @media (prefers-reduced-motion: reduce) { .btn-primary { transition: none; } }
-  .btn-secondary { background: #fff; border-color: var(--line); color: var(--midnight); }
+  /* Tertiary button states (Figma 4947:131594): "See finance & trade-in" / "Finance & trade-in" and the save (heart) button. */
+  .btn-secondary { background-color: #fff; border-color: #d8dbde; color: #0d1722; letter-spacing: 0.2px; }
+  .btn-secondary, #save { transition: transform 200ms ease, background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease; }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-secondary:hover, #save:hover { background-color: color-mix(in srgb, #000 4%, #fff); border-color: #79828d; }   /* surface/action/secondary/hover #0000000a, stroke/secondary-2 */
+  }
+  .btn-secondary:active, #save:active { background-color: color-mix(in srgb, #000 8%, #fff); border-color: #5e6976; }  /* pressed #00000014, stroke/secondary-3 */
+  .btn-secondary:focus-visible, #save:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0763d3; }  /* Focus State */
+  .btn-secondary:disabled, #save:disabled { background-color: #e8ebed; border-color: transparent; color: #79828d; cursor: not-allowed; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .btn-secondary, #save { transition: none; } }
   .btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
   .contact { display: flex; justify-content: center; gap: 32px; padding: 6px 0 4px; font-size: 15px; font-weight: 500; }
   .contact a { color: var(--ink); text-decoration: none; }
