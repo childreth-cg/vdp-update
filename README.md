@@ -73,6 +73,18 @@ Safari 26 colors its bottom bar from the topmost, opaque, full-width `position: 
 - Mouse drag on desktop doesn't move the sheet (wheel and touch do).
 - Snap motion uses the browser's smooth scroll, not the 400ms curve.
 
+### Known iOS Safari document-scroll issues the controlled approach avoids
+
+These are general iOS Safari behaviors with document scrolling. They were not reproduced or measured in these files; they're the reasons a locked document is the safer default.
+
+1. **Viewport resizes while the toolbar collapses.** Safari's toolbar shrinks and grows during a scroll, so the visible viewport height changes mid-gesture. Fixed layers (header, tray, `.edge-bottom`) and anything sized in `vh`/`dvh` can jump or jitter, and `100vh` doesn't match the visible area. A locked document never triggers the toolbar, so the viewport stays stable.
+2. **Scroll chaining to the page.** When an inner scroller reaches its end, iOS can pass the scroll to the page behind it, so the page moves under overlays and sheets. In `vdp-mvt.html`, `html`/`body` are locked and the gallery and sheet use `overscroll-behavior: contain`, so there is nothing behind to scroll.
+3. **Page rubber-band bounce.** Document scroll overscrolls past the top and bottom, revealing the background and dragging fixed layers with it. `overflow: hidden` plus `overscroll-behavior: none` on `html`/`body` prevents it.
+4. **Unreliable snapping during momentum.** Native scroll snapping and `scrollTo({ behavior: 'smooth' })` can overshoot, skip snap points, or fight a user's fling. This is the less-controlled feel seen in `vdp-mvt-docscroll.html`. The controlled sheet picks a snap from release velocity and animates with its own curve.
+5. **Sticky/fixed jitter during momentum.** Sticky headers and fixed layers can shake by a pixel or two while the page coasts, especially while the toolbar animates. In `vdp-mvt.html` the sheet head is sticky inside its own scroller, not on the page.
+
+**Not avoided by either approach:** the Safari 26 bottom toolbar tint issue (see "Safari 26 bottom toolbar tint" above). It still needs the fixed tray, the `.edge-bottom` strip and the `#000049` backgrounds.
+
 ## Recommendation
 
 Use `vdp-mvt.html` for the prototype. A controlled, repeatable sheet matters more for design review than a collapsing toolbar. Revisit `vdp-mvt-docscroll.html` only if the toolbar behavior becomes a requirement. If so, the next thing to try is CSS `scroll-snap-type: y mandatory` with `scroll-snap-stop: always` at the three positions, replacing the JS settle step.
