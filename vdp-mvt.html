@@ -485,7 +485,7 @@
     .mini-title .price {
       flex: none;
       display: inline-flex;
-      align-items: baseline;
+      align-items: center;
       gap: 4px;
     }
 
@@ -619,7 +619,6 @@
       margin-top: 10px;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
       align-items: center;
     }
 
@@ -638,21 +637,25 @@
       letter-spacing: -0.2px;
       font-size: 24px;
       font-weight: 700;
+      line-height: 28px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
     }
 
     .price s {
       font-size: 12px;
       color: var(--ink-2);
       font-weight: 400;
-      margin-left: 4px;
     }
 
     .fees {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      margin-top: 2px;
       font-size: 12px;
+      line-height: 18px;
       color: var(--gray-600);
     }
 
@@ -662,20 +665,57 @@
 
     .deal {
       text-align: center;
-      border-left: 2px solid;
-      border-image: linear-gradient(#e0212f 50%, #0763d3 50%) 1;
+      position: relative;
+    }
+
+    /* Divider: 2px, red over blue, rounded outer ends, 1px gap in the middle */
+    .deal::before,
+    .deal::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      width: 2px;
+      height: calc(50% - 0.5px);
+    }
+
+    .deal::before {
+      top: 0;
+      background: #e0212f;
+      border-radius: 1px 1px 0 0;
+    }
+
+    .deal::after {
+      bottom: 0;
+      background: #0763d3;
+      border-radius: 0 0 1px 1px;
     }
 
     .deal {
       font-family: var(--font-dm);
       letter-spacing: -0.2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .deal .deal-info {
+      font-family: "FA Regular";
+      font-weight: 400;
+      font-style: normal;
+      font-size: 12px;
+      line-height: 1;
+      letter-spacing: 0;
+      color: var(--ink);
     }
 
     .deal b {
       font-weight: 700;
       font-size: 16px;
+      letter-spacing: -0.2px;
+      height: 20px;
       display: inline-flex;
-      gap: 6px;
+      gap: 4px;
       align-items: center;
     }
 
@@ -690,7 +730,7 @@
       display: block;
       color: var(--ink-2);
       font-size: 12px;
-      margin-top: 2px;
+      line-height: 18px;
     }
 
     .cta-block {
@@ -878,6 +918,17 @@
     .contact a {
       color: var(--ink);
       text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .contact .ci {
+      font-family: "FA Solid";
+      font-weight: 900;
+      font-style: normal;
+      font-size: 14px;
+      line-height: 1;
     }
 
     .card {
@@ -1509,14 +1560,14 @@
                   </svg><span>Price Includes fees</span></a>
               </div>
               <div class="deal"><b><img class="deal-icon" src="assets/deal-arrow.png" width="16" height="16" alt="">Good
-                  Deal</b><small>$2,000 below</small></div>
+                  Deal<i class="deal-info" aria-hidden="true">&#xf05a;</i></b><small>$2,000 below</small></div>
             </div>
 
             <!-- Inline CTA block: the tray hides while this is visible -->
             <div class="cta-block" id="ctaBlock">
               <button class="btn btn-primary" type="button">Check availability</button>
               <button class="btn btn-secondary" type="button">See finance &amp; trade-in options</button>
-              <div class="contact"><a href="tel:7814567890">Call (781) 456-7890</a><a href="sms:7814567890">Text</a>
+              <div class="contact"><a href="tel:7814567890"><i class="ci" aria-hidden="true">&#xf095;</i>Call (781) 456-7890</a><a href="sms:7814567890"><i class="ci" aria-hidden="true">&#xf086;</i>Text</a>
               </div>
             </div>
 
