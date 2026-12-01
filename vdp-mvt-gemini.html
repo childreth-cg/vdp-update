@@ -60,12 +60,35 @@
   /* Stage = everything under the header. Gallery, sheet and tray all live here. */
   .stage { flex: 1; min-height: 0; position: relative; overflow: hidden; background: var(--midnight); }
 
+  /* ---------- Pull-to-refresh indicator (sits behind the gallery at the top of .stage) ---------- */
+  .ptr {
+    position: absolute; top: 0; left: 0; right: 0; height: 56px; z-index: 0;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    color: rgba(255, 255, 255, .85); font-size: 13px; font-weight: 500;
+    opacity: 0; pointer-events: none;
+    transition: opacity 180ms var(--ease);
+  }
+  .ptr-spinner {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, .28);
+    border-top-color: #fff;
+    transform: rotate(0deg);
+  }
+  .ptr.is-ready .ptr-spinner { border-color: rgba(255, 255, 255, .45); border-top-color: #fff; }
+  .ptr.is-refreshing { opacity: 1; }
+  .ptr.is-refreshing .ptr-spinner { animation: ptr-spin .75s linear infinite; }
+  @keyframes ptr-spin { to { transform: rotate(360deg); } }
+
   /* ---------- Gallery (scrollable) ---------- */
   .gallery {
-    position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain;
+    position: absolute; inset: 0; z-index: 1; overflow-y: auto; overscroll-behavior: contain;
     scrollbar-width: none; display: flex; flex-direction: column; gap: 4px;
     padding-bottom: var(--snap-peek);
+    transform: translate3d(0, var(--ptr-y, 0px), 0);
+    transition: transform 280ms var(--ease);
+    will-change: transform;
   }
+  .gallery.is-pulling { transition: none; }
   .gallery::-webkit-scrollbar { display: none; }
   .gallery img { display: block; width: 100%; object-fit: cover; background: #dfe5ec; border-radius: 16px; }
   .gallery .row { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
@@ -188,7 +211,10 @@
   }
 
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  @media (prefers-reduced-motion: reduce) { .sheet, .tray { transition: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .sheet, .tray, .gallery, .ptr { transition: none; }
+    .ptr.is-refreshing .ptr-spinner { animation: none; }
+  }
 </style>
 </head>
 <body>
@@ -205,6 +231,8 @@
   </header>
 
   <main class="stage" id="stage">
+    <div class="ptr" id="ptr" aria-hidden="true"><span class="ptr-spinner" id="ptrSpinner"></span></div>
+
     <!-- Gallery: its own scroll container -->
     <div class="gallery" id="gallery" tabindex="0" role="region" aria-label="Photo gallery">
       <div class="hero-wrap"><span class="sponsored">Sponsored</span><img class="hero" src="assets/gallery/vdp-hero.webp" alt="White 2026 Toyota 4Runner, front three-quarter view"></div>
@@ -407,6 +435,60 @@
     tray.inert = hide;
   }
   scroller.addEventListener('scroll', updateScrollState, { passive: true });
+
+  /* ----- Gallery pull-to-refresh (touch only, at scrollTop <= 0) ----- */
+  const ptr = $('ptr'), ptrSpinner = $('ptrSpinner');
+  const PTR_THRESHOLD = 68;
+  let ptrStart = null, ptrPull = 0, ptrActive = false, ptrRefreshing = false;
+
+  gallery.addEventListener('touchstart', (e) => {
+    if (ptrRefreshing || snap === 'full' || e.touches.length !== 1 || gallery.scrollTop > 0) {
+      ptrStart = null; return;
+    }
+    ptrStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    ptrActive = false; ptrPull = 0;
+  }, { passive: true });
+
+  gallery.addEventListener('touchmove', (e) => {
+    if (!ptrStart || ptrRefreshing) return;
+    if (e.touches.length !== 1) { finishPtr(true); return; }
+    const dx = e.touches[0].clientX - ptrStart.x;
+    const dy = e.touches[0].clientY - ptrStart.y;
+    if (!ptrActive) {
+      if (dy < -4 || Math.abs(dx) > Math.abs(dy)) { ptrStart = null; return; }
+      if (dy <= 8 || gallery.scrollTop > 0) return;
+      ptrActive = true;
+      gallery.classList.add('is-pulling');
+    }
+    e.preventDefault();
+    ptrPull = Math.max(0, 120 * (1 - Math.exp(-(dy - 8) / 180)));
+    const progress = Math.min(1, ptrPull / PTR_THRESHOLD);
+    gallery.style.setProperty('--ptr-y', ptrPull + 'px');
+    ptr.style.opacity = String(progress);
+    ptr.classList.toggle('is-ready', ptrPull >= PTR_THRESHOLD);
+    ptrSpinner.style.transform = `rotate(${Math.round(progress * 270)}deg)`;
+  }, { passive: false });
+
+  function finishPtr(cancelled) {
+    if (!ptrActive) { ptrStart = null; return; }
+    gallery.classList.remove('is-pulling');
+    const shouldRefresh = !cancelled && ptrPull >= PTR_THRESHOLD;
+    ptrStart = null; ptrActive = false; ptrPull = 0;
+    if (shouldRefresh) {
+      ptrRefreshing = true;
+      gallery.style.setProperty('--ptr-y', '56px');
+      ptr.classList.add('is-refreshing');
+      ptrSpinner.style.transform = '';
+      live.textContent = 'Refreshing page';
+      setTimeout(() => location.reload(), 280);
+    } else {
+      gallery.style.setProperty('--ptr-y', '0px');
+      ptr.style.opacity = '0';
+      ptr.classList.remove('is-ready');
+    }
+  }
+  gallery.addEventListener('touchend', () => finishPtr(false));
+  gallery.addEventListener('touchcancel', () => finishPtr(true));
 
   /* ----- Gallery scroll lowers the sheet; scrolling back to the top restores it ----- */
   gallery.addEventListener('scroll', () => {
