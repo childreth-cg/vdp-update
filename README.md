@@ -53,6 +53,67 @@ Safari 26 colors its bottom bar from the topmost, opaque, full-width `position: 
 - `.edge-fade` softens the content edge above that strip.
 - `html, body` background is `#000049`, with `theme-color` `#000049` and `apple-mobile-web-app-status-bar-style: black-translucent` for the status bar.
 
+### Animation and transition notes
+
+Shared easing: `--ease: cubic-bezier(.2, .7, .2, 1)` (fast start, gentle settle). Every transition below is turned off under `prefers-reduced-motion: reduce`.
+
+**Sheet**
+
+| What | Motion | Notes |
+|---|---|---|
+| Snap (collapsed / peek / full) | `transform` 400ms `--ease` | Sheet moves via `translate3d(0, var(--sheet-y), 0)`. Transition is off while dragging (`.is-dragging`) so the sheet tracks the finger 1:1. |
+| Release | Projects about 180ms of momentum (`velocity × 180`) and snaps to the nearest position | Picks by intent, not just by where the finger stopped. |
+| Rubber-band | 25% resistance past the top and the collapsed position | |
+| Pull-down from full | Follows the finger at 0.8×; more than 90px snaps to peek, otherwise back to full | Only when the content is scrolled to the top (touch). |
+
+**Gallery**
+
+| What | Motion | Notes |
+|---|---|---|
+| Fade out at full | `opacity` → 0, 400ms `--ease`, 200ms delay | Hides photos behind the sheet's rounded corners at full. The delay lets the sheet travel first. |
+| Fade in when leaving full | `opacity` → 1, 400ms `--ease`, no delay | |
+| Drag feedback | While dragging down from full, opacity follows the finger and reaches 1 at 60% of the way to peek | Toggle with `DRAG_FEEDBACK` in the script. On release, the CSS transition takes over from the current value. |
+
+**Sticky bar and intro (condensed header)**
+
+| What | Motion | Notes |
+|---|---|---|
+| Intro (title, trim, meta) | No animation; it scrolls with the content | Nothing resizes or disappears, which avoids the old abrupt swap. |
+| Bar background | Transparent → `rgba(255,255,255,.6)` + `blur(16px)`, 240ms `--ease` | Turns on when the intro's bottom passes under the bar (full snap only). |
+| Mini title (`.mini-title`) | `opacity` 0 → 1 and `translateY(6px)` → 0, 240ms `--ease` | "2026 Toyota 4Runner • $34,500". |
+
+**CTA tray**
+
+| What | Motion | Notes |
+|---|---|---|
+| Hide (slide out) | `transform` → `translate3d(0, 100%, 0)`, 380ms `cubic-bezier(.4, 0, .2, 1)` | Softer start than the shared ease, so the exit doesn't feel abrupt. |
+| Show (slide in) | `transform` → 0, 260ms `--ease` | Quicker return. |
+| Trigger | Hides at full when the inline CTA block is on screen below the bar; returns when it scrolls out | `inert` while hidden. Also returns as soon as you drag 24px down from full (drag feedback). |
+
+**Buttons**
+
+| What | Motion | Notes |
+|---|---|---|
+| Primary ("Check availability") | Gradient stops (`@property --vdp-btn-stop-1/2`) and `box-shadow`, 200ms `ease` | Rest 20%/136%, hover −12%/136% (mouse only), pressed −64%/120% with an inset shadow and `scale(.99)`. |
+| Tertiary ("Finance & trade-in", save heart) | `background-color`, `border-color`, `box-shadow`, `transform`, 200ms `ease` | Hover 4% black / `#79828d` border (mouse only). Pressed 8% black / `#5e6976` border. Focus ring 2px white + 4px `#0763d3`. |
+| Header search / account | `background-color` and `transform`, 200ms `ease` | Hover `rgba(255,255,255,.12)` (mouse only), pressed `rgba(255,255,255,.30)`. |
+| Press scale (all buttons) | `scale(.99)` on `:active`, 200ms `ease` | Primary, tertiary, Guru, heart, header buttons and "All results". |
+| iOS `:active` fix | Empty passive `touchstart` listener on `document` | iOS Safari only shows `:active` on touch when an ancestor has a touch listener; without it the tray and header buttons showed no press state. |
+| Tap highlight | `-webkit-tap-highlight-color: transparent` | Removes the iOS blue flash. |
+
+**Vehicle details accordion**
+
+| What | Motion | Notes |
+|---|---|---|
+| Chevron | Rotates 180° when open, 240ms `--ease` | Font Awesome Light chevron-down in a centered 24×24 box with `font-style: normal` (an `<i>` defaults to italic, which skewed the glyph). |
+| Panel | Shows and hides instantly (`hidden`) | No height animation yet. |
+
+**Header modal**
+
+| What | Motion | Notes |
+|---|---|---|
+| `<dialog>` for "All results", search and account | Browser default (no custom animation) | |
+
 ## Approach 2: native document scroll (`vdp-mvt-docscroll.html`)
 
 - The document scrolls. The gallery is `position: fixed` behind the sheet. A transparent `.sheet-spacer` pushes the sheet down so the gallery stays touchable above it.
