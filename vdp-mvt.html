@@ -213,6 +213,11 @@
   .btn-secondary:focus-visible, #save:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0763d3; }  /* Focus State */
   .btn-secondary:disabled, #save:disabled { background-color: #e8ebed; border-color: transparent; color: #79828d; cursor: not-allowed; transform: none; }
   @media (prefers-reduced-motion: reduce) { .btn-secondary, #save { transition: none; } }
+  /* Header search + account: translucent white hover/pressed fills on the navy bar (scale press comes from the shared rule). */
+  .hdr-btn { transition: transform 200ms ease, background-color 200ms ease; }
+  @media (hover: hover) and (pointer: fine) { .hdr-btn:hover { background: var(--surface-alpha-hover, rgba(255, 255, 255, 0.12)); } }
+  .hdr-btn:active { background: var(--surface-alpha-pressed, rgba(255, 255, 255, 0.30)); }
+  @media (prefers-reduced-motion: reduce) { .hdr-btn { transition: none; } }
   .btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
   .contact { display: flex; justify-content: center; gap: 32px; padding: 6px 0 4px; font-size: 15px; font-weight: 500; }
   .contact a { color: var(--ink); text-decoration: none; }
@@ -697,6 +702,9 @@
     document.getElementById('hdrModalText').textContent = b.dataset.modal;
     hdrModal.showModal();
   }));
+  // iOS Safari only applies :active on touch when the element or an ancestor has a touch listener.
+  // The sheet has its own; the tray and header didn't, so their press states never showed.
+  document.addEventListener('touchstart', () => {}, { passive: true });
   // Vehicle details: accordion groups and copy-VIN.
   document.querySelectorAll('.vd-toggle').forEach((b) => b.addEventListener('click', () => {
     const open = b.getAttribute('aria-expanded') !== 'true';
