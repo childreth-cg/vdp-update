@@ -1433,6 +1433,221 @@
       background: linear-gradient(to top, var(--fog), rgba(244, 246, 249, 0));
     }
 
+    /* ---------- Guru chat sheet: overlays the vehicle sheet (and tray) at half (= peek height) or full ---------- */
+    .guru-sheet {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #fdf1f4 0, var(--fog) 140px);
+      border-radius: var(--radius) var(--radius) 0 0;
+      box-shadow: 0 -4px 24px rgba(0, 0, 73, .16);
+      transform: translate3d(0, var(--guru-y, 100%), 0);
+      visibility: hidden;
+      transition: transform 400ms var(--ease), visibility 0s 400ms;
+      will-change: transform;
+      overflow: hidden;
+    }
+
+    .guru-sheet.is-open {
+      visibility: visible;
+      transition: transform 400ms var(--ease), visibility 0s;
+    }
+
+    .guru-sheet.is-dragging {
+      transition: none;
+    }
+
+    .stage:has(.guru-sheet.is-open[data-snap="full"]) .gallery {
+      opacity: 0;
+      transition-delay: 200ms;
+    }
+
+    .guru-top {
+      position: relative;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 8px 4px 16px;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    .guru-logo {
+      margin: 0;
+      font-family: var(--font-dm);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      line-height: 28px;
+      background: linear-gradient(90deg, var(--red-500), #4b2bb3);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .guru-logo sup {
+      font-size: 14px;
+      line-height: 0;
+    }
+
+    .guru-close {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 999px;
+      background: none;
+      padding: 0;
+      color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 200ms ease;
+    }
+
+    .guru-close i {
+      font-family: "FA Light";
+      font-style: normal;
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .guru-close:active {
+      transform: scale(.99);
+    }
+
+    .guru-close:focus-visible,
+    .guru-chip:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+
+    .guru-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 8px 0 16px;
+    }
+
+    .guru-body p {
+      margin: 0;
+      padding: 0 16px;
+      font-size: 16px;
+      line-height: 24px;
+      color: var(--ink);
+    }
+
+    .guru-chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 16px 16px 4px;
+      touch-action: pan-x;
+    }
+
+    .guru-chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .guru-chip {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid #d8dbde;
+      background: #fff;
+      color: #0d1722;
+      font: 500 15px/1 var(--font-dm);
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 200ms ease;
+    }
+
+    .guru-chip:active {
+      transform: scale(.99);
+      background: color-mix(in srgb, #000 8%, #fff);
+    }
+
+    .guru-chip .sparkle {
+      width: 14px;
+      height: 13px;
+      background: linear-gradient(135deg, #4b2bb3, #0763d3);
+    }
+
+    .guru-foot {
+      flex: none;
+      padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .guru-input {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 52px;
+      padding: 0 8px 0 16px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid #d8dbde;
+    }
+
+    .guru-input:focus-within {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 1px var(--blue);
+    }
+
+    .guru-input input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: none;
+      font: 400 16px/24px var(--font-dm);
+      color: var(--ink);
+    }
+
+    .guru-send {
+      width: 36px;
+      height: 36px;
+      flex: none;
+      border: 0;
+      border-radius: 999px;
+      background: var(--blue);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      padding: 0;
+    }
+
+    .guru-send i {
+      font-family: "FA Regular";
+      font-style: normal;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .guru-note {
+      margin: 8px 0 0;
+      text-align: center;
+      font-size: 11px;
+      line-height: 16px;
+      color: var(--ink-2);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      .guru-sheet,
+      .guru-sheet.is-open {
+        transition: none;
+      }
+    }
+
     /* ---------- CTA tray (fixed to viewport bottom on mobile so Safari 26 samples --fog on first paint) ---------- */
     .tray {
       position: fixed;
@@ -1856,6 +2071,36 @@
         <button class="btn btn-primary" type="button">Check availability</button>
         <button class="btn btn-secondary" type="button">Finance &amp; trade-in</button>
       </div>
+
+      <!-- Guru chat: overlays the vehicle sheet at half (peek height) or full. Placeholder content for now. -->
+      <section class="guru-sheet" id="guruSheet" data-snap="half" aria-labelledby="guruTitle" inert>
+        <div class="guru-top" id="guruTop">
+          <button class="grabber" id="guruGrabber" type="button" aria-label="Guru chat. Expand or collapse"
+            aria-expanded="false"></button>
+          <h2 class="guru-logo" id="guruTitle">Guru<sup>+</sup></h2>
+          <button class="guru-close" id="guruClose" type="button" aria-label="Close Guru"><i
+              aria-hidden="true">&#xf00d;</i></button>
+        </div>
+        <div class="guru-body">
+          <p>Welcome! You are looking at <b>8,343 SUVs listings</b> near <b>Boston, MA</b> within 50 miles, with prices
+            up to $40,000. That's a lot of results, I can narrow things down by mileage, price or by features like AWD,
+            3rd row or CarPlay.</p>
+          <div class="guru-chips">
+            <button class="guru-chip" id="guruAsk" type="button"><span class="sparkle" aria-hidden="true"></span>Ask
+              anything</button>
+            <button class="guru-chip" type="button">Follow up prompt</button>
+            <button class="guru-chip" type="button">Follow up prompt</button>
+          </div>
+        </div>
+        <div class="guru-foot" id="guruFoot">
+          <form class="guru-input" id="guruForm">
+            <input id="guruInput" type="text" placeholder="Ask anything..." aria-label="Ask Guru anything"
+              enterkeyhint="send" autocomplete="off">
+            <button class="guru-send" type="submit" aria-label="Send"><i aria-hidden="true">&#xf062;</i></button>
+          </form>
+          <p class="guru-note">Our AI may make mistakes. Exclude sensitive data.</p>
+        </div>
+      </section>
     </main>
 
     <div class="sr-only" id="live" aria-live="polite"></div>
@@ -2060,12 +2305,91 @@
         else if (gallery.scrollTop <= 2 && snap === 'collapsed') setSnap('peek', { announce: false, fromGallery: true });
       }, { passive: true });
 
+      /* ----- Guru chat sheet: opens over the vehicle sheet at its current position (half = peek height, or full) ----- */
+      const guru = $('guruSheet'), guruTop = $('guruTop'), guruGrabber = $('guruGrabber'), guruFoot = $('guruFoot');
+      const guruBtn = document.querySelector('.guru-btn');
+      let guruOpen = false, gSnap = 'half', gDrag = null, gSuppressClick = false;
+      const gyFor = (n) => n === 'full' ? 0 : yFor('peek');
+
+      function setGuru(n) {
+        gSnap = n;
+        guru.dataset.snap = n;
+        guru.style.setProperty('--guru-y', gyFor(n) + 'px');
+        guruGrabber.setAttribute('aria-expanded', String(n === 'full'));
+        guruFoot.inert = n !== 'full';            // input sits below the fold at half
+      }
+      function openGuru() {
+        guruOpen = true;
+        guru.inert = false; sheet.inert = true; tray.inert = true;
+        guru.style.setProperty('--guru-y', '100%');
+        guru.getBoundingClientRect();             // commit the start position so the slide-up animates
+        guru.classList.add('is-open');
+        setGuru(snap === 'full' ? 'full' : 'half');  // collapsed opens at half so the content fits
+        live.textContent = 'Guru chat opened';
+        guruClose.focus({ preventScroll: true });
+      }
+      function closeGuru() {
+        guruOpen = false;
+        guru.classList.remove('is-open');
+        guru.style.setProperty('--guru-y', '100%');
+        guru.inert = true; sheet.inert = false;
+        updateScrollState();                      // restores tray.inert to match its visibility
+        live.textContent = 'Guru chat closed';
+        guruBtn.focus({ preventScroll: true });
+      }
+      const guruClose = $('guruClose');
+      guruBtn.addEventListener('click', openGuru);
+      guruClose.addEventListener('click', closeGuru);
+      $('guruAsk').addEventListener('click', () => { setGuru('full'); $('guruInput').focus(); });
+      $('guruForm').addEventListener('submit', (e) => { e.preventDefault(); $('guruInput').value = ''; });
+      guru.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); closeGuru(); } });
+      guruGrabber.addEventListener('click', () => {
+        if (gSuppressClick) { gSuppressClick = false; return; }
+        setGuru(gSnap === 'full' ? 'half' : 'full');
+      });
+      guruGrabber.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp') { e.preventDefault(); setGuru('full'); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); gSnap === 'full' ? setGuru('half') : closeGuru(); }
+      });
+
+      // Drag the Guru header: snaps to full or half; flicking/dragging well below half closes it.
+      guruTop.addEventListener('pointerdown', (e) => {
+        if (e.button > 0 || e.target.closest('.guru-close')) return;
+        gDrag = { id: e.pointerId, startY: e.clientY, lastY: e.clientY, lastT: e.timeStamp, v: 0, base: gyFor(gSnap), moved: false };
+        guruTop.setPointerCapture?.(e.pointerId);
+      });
+      guruTop.addEventListener('pointermove', (e) => {
+        if (!gDrag || e.pointerId !== gDrag.id) return;
+        const dy = e.clientY - gDrag.startY;
+        if (!gDrag.moved && Math.abs(dy) < 4) return;
+        gDrag.moved = true; guru.classList.add('is-dragging');
+        gDrag.v = (e.clientY - gDrag.lastY) / Math.max(1, e.timeStamp - gDrag.lastT);
+        gDrag.lastY = e.clientY; gDrag.lastT = e.timeStamp;
+        let y = gDrag.base + dy;
+        if (y < 0) y *= .25;                      // rubber-band above full
+        gDrag.y = y;
+        guru.style.setProperty('--guru-y', y + 'px');
+      });
+      function endGuruDrag(e) {
+        if (!gDrag || e.pointerId !== gDrag.id) return;
+        guru.classList.remove('is-dragging');
+        if (gDrag.moved) {
+          gSuppressClick = true; setTimeout(() => { gSuppressClick = false; }, 0);
+          const p = (gDrag.y ?? gDrag.base) + gDrag.v * 180, half = gyFor('half');
+          if (p > half + 80) closeGuru();
+          else setGuru(Math.abs(p) < Math.abs(p - half) ? 'full' : 'half');
+        }
+        gDrag = null;
+      }
+      guruTop.addEventListener('pointerup', endGuruDrag);
+      guruTop.addEventListener('pointercancel', endGuruDrag);
+
       $('save').addEventListener('click', (e) => {
         const b = e.currentTarget, on = b.getAttribute('aria-pressed') !== 'true';
         b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Saved. Remove from saved' : 'Save vehicle');
       });
 
-      const ro = new ResizeObserver(() => { measure(); setSnap(snap, { announce: false, fromGallery: true }); });
+      const ro = new ResizeObserver(() => { measure(); setSnap(snap, { announce: false, fromGallery: true }); if (guruOpen) setGuru(gSnap); });
       ro.observe(stage);
       measure(); setSnap('peek', { announce: false, fromGallery: true });
       document.fonts?.ready.then(() => { measure(); setSnap(snap, { announce: false, fromGallery: true }); });
