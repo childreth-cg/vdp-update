@@ -124,6 +124,12 @@
       color: var(--ink);
     }
 
+    /* Keyboard open in Guru: Safari tints the bar above the keyboard from the root background, so match the chat. */
+    html.kb-open,
+    html.kb-open body {
+      background: var(--fog);
+    }
+
     button {
       font: inherit;
       color: inherit;
@@ -1447,6 +1453,57 @@
       background: linear-gradient(to top, var(--fog), rgba(244, 246, 249, 0));
     }
 
+    /* ---------- Save toast: sits behind the sheet (z 1 < sheet z 2), rides on --sheet-y, bottom tucked under the sheet's radius ---------- */
+    .save-toast {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      z-index: 1;
+      background: var(--midnight);
+      color: #fff;
+      border-radius: var(--radius) var(--radius) 0 0;
+      padding: 16px 24px calc(16px + var(--radius));
+      text-align: center;
+      /* hidden: fully behind the sheet */
+      transform: translate3d(0, var(--sheet-y, 100%), 0);
+      transition: transform 400ms var(--ease);
+      pointer-events: none;
+    }
+
+    .save-toast.is-shown {
+      transform: translate3d(0, calc(var(--sheet-y, 100%) - 100% + var(--radius)), 0);
+      pointer-events: auto;
+    }
+
+    .stage:has(.sheet.is-dragging) .save-toast {
+      transition: none;
+    }
+
+    .save-toast p {
+      margin: 0;
+      font-size: 16px;
+      line-height: 22px;
+    }
+
+    .save-toast a {
+      color: #5aa9ff;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .save-toast a:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .save-toast {
+        transition: none;
+      }
+    }
+
     /* ---------- Guru chat sheet: overlays the vehicle sheet (and tray) at half (= peek height) or full ---------- */
     .guru-sheet {
       position: absolute;
@@ -1823,6 +1880,12 @@
         </div>
       </div>
 
+      <!-- Save toast: tucked behind the sheet's top edge, follows the sheet -->
+      <div class="save-toast" id="saveToast" inert>
+        <p>We’ve saved this listing. Visit your <span aria-hidden="true">🚗</span> saved cars and search anytime in <a
+            href="#">your account hub</a>.</p>
+      </div>
+
       <!-- Sheet: non-modal bottom sheet over the gallery. Snaps: collapsed / peek / full -->
       <section class="sheet" id="sheet" data-snap="peek" aria-label="Vehicle details">
         <div class="sheet-scroll" id="sheetScroll">
@@ -2176,7 +2239,7 @@
         snap = name;
         if (!fromGallery) userDragged = true;
         sheet.dataset.snap = name;
-        sheet.style.setProperty('--sheet-y', yFor(name) + 'px');
+        stage.style.setProperty('--sheet-y', yFor(name) + 'px');
         grabber.setAttribute('aria-expanded', String(name === 'full'));
         if (name !== 'full') scroller.scrollTop = 0;
         updateScrollState();
@@ -2202,7 +2265,7 @@
         const min = 0, max = yFor('collapsed');
         // Rubber-band past the ends.
         y = y < min ? min + (y - min) * .25 : y > max ? max + (y - max) * .25 : y;
-        sheet.style.setProperty('--sheet-y', y + 'px');
+        stage.style.setProperty('--sheet-y', y + 'px');
         dragFeedback(y);
         drag.y = y;
       }
@@ -2233,7 +2296,7 @@
       scroller.addEventListener('touchmove', (e) => {
         if (tY == null) return;
         const dy = e.touches[0].clientY - tY;
-        if (dy > 8 && scroller.scrollTop <= 0) { pulling = true; e.preventDefault(); sheet.classList.add('is-dragging'); sheet.style.setProperty('--sheet-y', Math.max(0, dy * .8) + 'px'); dragFeedback(Math.max(0, dy * .8)); }
+        if (dy > 8 && scroller.scrollTop <= 0) { pulling = true; e.preventDefault(); sheet.classList.add('is-dragging'); stage.style.setProperty('--sheet-y', Math.max(0, dy * .8) + 'px'); dragFeedback(Math.max(0, dy * .8)); }
       }, { passive: false });
       scroller.addEventListener('touchend', (e) => {
         if (!pulling) return;
@@ -2381,7 +2444,12 @@
         const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
         guru.style.setProperty('--kb', kb + 'px');
         guru.classList.toggle('kb-open', kb > 0);
+        // Tint Safari's bar above the keyboard to match the chat instead of navy (reverts when the keyboard closes).
+        const kbOpen = kb > 0 && guruOpen;
+        document.documentElement.classList.toggle('kb-open', kbOpen);
+        themeMeta?.setAttribute('content', kbOpen ? '#f4f6f9' : '#000049');
       }
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
       vv?.addEventListener('resize', fitKeyboard);
       vv?.addEventListener('scroll', fitKeyboard);
       $('guruInput').addEventListener('blur', () => setTimeout(fitKeyboard, 50));
@@ -2428,9 +2496,22 @@
       guruTop.addEventListener('pointerup', endGuruDrag);
       guruTop.addEventListener('pointercancel', endGuruDrag);
 
+      /* ----- Save toast: slides up from behind the sheet's top edge, hides after 6s ----- */
+      const saveToast = $('saveToast');
+      let toastTimer = 0;
+      function hideToast() { clearTimeout(toastTimer); saveToast.classList.remove('is-shown'); saveToast.inert = true; }
+      function showToast() {
+        clearTimeout(toastTimer);
+        saveToast.inert = false; saveToast.classList.add('is-shown');
+        toastTimer = setTimeout(hideToast, 6000);
+        live.textContent = 'Saved. Find it in saved cars in your account hub.';
+      }
+      saveToast.querySelector('a').addEventListener('click', (e) => { e.preventDefault(); hideToast(); });
+
       $('save').addEventListener('click', (e) => {
         const b = e.currentTarget, on = b.getAttribute('aria-pressed') !== 'true';
         b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Saved. Remove from saved' : 'Save vehicle');
+        on ? showToast() : hideToast();
       });
 
       const ro = new ResizeObserver(() => { measure(); setSnap(snap, { announce: false, fromGallery: true }); if (guruOpen) setGuru(gSnap); });
