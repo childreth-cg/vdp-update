@@ -1463,7 +1463,13 @@
       background: var(--midnight);
       color: #fff;
       border-radius: var(--radius) var(--radius) 0 0;
-      padding: 16px 24px calc(16px + var(--radius));
+      /* 56px visible above the sheet; the extra --radius tucks under the sheet's corner */
+      box-sizing: border-box;
+      height: calc(56px + var(--radius));
+      padding: 0 24px var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
       text-align: center;
       /* hidden: fully behind the sheet */
       transform: translate3d(0, var(--sheet-y, 100%), 0);
