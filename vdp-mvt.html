@@ -1095,7 +1095,21 @@
       color: #3b2a7a;
       border-radius: 999px;
       padding: 8px 14px;
+      font: inherit;
       font-size: 15px;
+      line-height: normal;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 200ms ease;
+    }
+
+    .chip:active {
+      transform: scale(.99);
+    }
+
+    .chip:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
     }
 
     /* ---------- Vehicle details (Figma 6257:55819, vdp-section/vehicle-details) ---------- */
@@ -1457,6 +1471,15 @@
 
     .guru-sheet.is-dragging {
       transition: none;
+    }
+
+    /* Virtual keyboard open: the sheet's bottom sits on top of the keyboard (--kb set from visualViewport). */
+    .guru-sheet.kb-open {
+      bottom: var(--kb, 0px);
+    }
+
+    .guru-sheet.kb-open .guru-foot {
+      padding-bottom: 8px;
     }
 
     .stage:has(.guru-sheet.is-open[data-snap="full"]) .gallery {
@@ -1875,9 +1898,10 @@
             <section class="guru" aria-labelledby="h-guru">
               <span class="sparkle big" aria-hidden="true"></span>
               <h2 id="h-guru">Want to dig into this car?<br>Ask Guru anything…</h2>
-              <div class="chips"><span class="chip">Special features</span><span class="chip">Fuel economy</span><span
-                  class="chip">Why is this a Good Deal?</span><span class="chip">Ask about availability</span><span
-                  class="chip">Vehicle history</span></div>
+              <div class="chips"><button class="chip" type="button">Special features</button><button class="chip"
+                  type="button">Fuel economy</button><button class="chip" type="button">Why is this a Good
+                  Deal?</button><button class="chip" type="button">Ask about availability</button><button class="chip"
+                  type="button">Vehicle history</button></div>
             </section>
             <section class="vd" aria-labelledby="h-vd">
               <div class="vd-head"><span class="vd-flourish" aria-hidden="true"></span>
@@ -2318,7 +2342,9 @@
         guruGrabber.setAttribute('aria-expanded', String(n === 'full'));
         guruFoot.inert = n !== 'full';            // input sits below the fold at half
       }
-      function openGuru() {
+      let guruOpener = null;
+      function openGuru(e) {
+        guruOpener = e?.currentTarget || guruBtn;   // focus returns here on close
         guruOpen = true;
         guru.inert = false; sheet.inert = true; tray.inert = true;
         guru.style.setProperty('--guru-y', '100%');
@@ -2335,12 +2361,30 @@
         guru.inert = true; sheet.inert = false;
         updateScrollState();                      // restores tray.inert to match its visibility
         live.textContent = 'Guru chat closed';
-        guruBtn.focus({ preventScroll: true });
+        (guruOpener || guruBtn).focus({ preventScroll: true });
       }
       const guruClose = $('guruClose');
       guruBtn.addEventListener('click', openGuru);
+      // "Want to dig into this car?" chips open Guru at the sheet's current size too.
+      document.querySelectorAll('.guru .chip').forEach((c) => c.addEventListener('click', openGuru));
       guruClose.addEventListener('click', closeGuru);
-      $('guruAsk').addEventListener('click', () => { setGuru('full'); $('guruInput').focus(); });
+      // Focus inside the tap so iOS opens the keyboard, but don't let it scroll anything to reveal the input.
+      $('guruAsk').addEventListener('click', () => { setGuru('full'); $('guruInput').focus({ preventScroll: true }); });
+
+      /* ----- Virtual keyboard: keep the layout still and lift the Guru sheet above the keyboard ----- */
+      // iOS scrolls overflow:hidden containers (and pans the page) to reveal a focused input; undo that.
+      [stage, guru].forEach((el) => el.addEventListener('scroll', () => { if (el.scrollTop) el.scrollTop = 0; }));
+      const vv = window.visualViewport;
+      function fitKeyboard() {
+        if (!vv) return;
+        if (vv.offsetTop > 0 && document.activeElement === $('guruInput')) window.scrollTo(0, 0);
+        const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+        guru.style.setProperty('--kb', kb + 'px');
+        guru.classList.toggle('kb-open', kb > 0);
+      }
+      vv?.addEventListener('resize', fitKeyboard);
+      vv?.addEventListener('scroll', fitKeyboard);
+      $('guruInput').addEventListener('blur', () => setTimeout(fitKeyboard, 50));
       $('guruForm').addEventListener('submit', (e) => { e.preventDefault(); $('guruInput').value = ''; });
       guru.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); closeGuru(); } });
       guruGrabber.addEventListener('click', () => {
