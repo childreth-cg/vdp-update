@@ -1536,8 +1536,9 @@
     }
 
     /* Virtual keyboard open: the sheet's bottom sits on top of the keyboard (--kb set from visualViewport). */
+    /* The sheet stays full height so its #f4f6f9 fills the area behind Safari's bar; only the content lifts. */
     .guru-sheet.kb-open {
-      bottom: var(--kb, 0px);
+      padding-bottom: var(--kb, 0px);
     }
 
     .guru-sheet.kb-open .guru-foot {
@@ -1887,7 +1888,7 @@
 
       <!-- Save toast: tucked behind the sheet's top edge, follows the sheet -->
       <div class="save-toast" id="saveToast" inert>
-        <p>We’ve saved this listing. Visit your <span aria-hidden="true">🚗</span> saved cars and search anytime in <a
+        <p>Listing saved! Visit saved cars <span aria-hidden="true">🚗</span> and searches anytime in <a
             href="#">your account hub</a>.</p>
       </div>
 
@@ -2511,7 +2512,7 @@
         saveToast.style.removeProperty('--toast-drag');
         saveToast.inert = false; saveToast.classList.add('is-shown');
         toastTimer = setTimeout(hideToast, 6000);
-        live.textContent = 'Saved. Find it in saved cars in your account hub.';
+        live.textContent = 'Listing saved! Visit saved cars and searches anytime in your account hub.';
       }
       saveToast.querySelector('a').addEventListener('click', (e) => { e.preventDefault(); if (!tDrag?.moved) hideToast(); });
 
