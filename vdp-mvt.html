@@ -1472,8 +1472,13 @@
     }
 
     .save-toast.is-shown {
-      transform: translate3d(0, calc(var(--sheet-y, 100%) - 100% + var(--radius)), 0);
+      transform: translate3d(0, calc(var(--sheet-y, 100%) - 100% + var(--radius) + var(--toast-drag, 0px)), 0);
       pointer-events: auto;
+      touch-action: none;
+    }
+
+    .save-toast.is-dragging {
+      transition: none;
     }
 
     .stage:has(.sheet.is-dragging) .save-toast {
@@ -2258,6 +2263,7 @@
         const dy = e.clientY - drag.startY;
         if (!drag.moved && Math.abs(dy) < 4) return;
         drag.moved = true; sheet.classList.add('is-dragging');
+        if (dy < 0 && saveToast.classList.contains('is-shown')) hideToast();   // swiping the sheet up dismisses the save toast
         const dt = Math.max(1, e.timeStamp - drag.lastT);
         drag.v = (e.clientY - drag.lastY) / dt;                  // px/ms, + is down
         drag.lastY = e.clientY; drag.lastT = e.timeStamp;
@@ -2502,11 +2508,53 @@
       function hideToast() { clearTimeout(toastTimer); saveToast.classList.remove('is-shown'); saveToast.inert = true; }
       function showToast() {
         clearTimeout(toastTimer);
+        saveToast.style.removeProperty('--toast-drag');
         saveToast.inert = false; saveToast.classList.add('is-shown');
         toastTimer = setTimeout(hideToast, 6000);
         live.textContent = 'Saved. Find it in saved cars in your account hub.';
       }
-      saveToast.querySelector('a').addEventListener('click', (e) => { e.preventDefault(); hideToast(); });
+      saveToast.querySelector('a').addEventListener('click', (e) => { e.preventDefault(); if (!tDrag?.moved) hideToast(); });
+
+      // Swipe down to dismiss: the toast follows the finger down behind the sheet; past ~35% (or a flick) it hides.
+      let tDrag = null;
+      saveToast.addEventListener('pointerdown', (e) => {
+        if (e.button > 0 || !saveToast.classList.contains('is-shown')) return;
+        tDrag = { id: e.pointerId, startY: e.clientY, lastY: e.clientY, lastT: e.timeStamp, v: 0, dy: 0, moved: false };
+      });
+      saveToast.addEventListener('pointermove', (e) => {
+        if (!tDrag || e.pointerId !== tDrag.id) return;
+        let dy = e.clientY - tDrag.startY;
+        if (!tDrag.moved) {
+          if (Math.abs(dy) < 4) return;
+          tDrag.moved = true; clearTimeout(toastTimer);
+          saveToast.setPointerCapture?.(e.pointerId); saveToast.classList.add('is-dragging');
+        }
+        tDrag.v = (e.clientY - tDrag.lastY) / Math.max(1, e.timeStamp - tDrag.lastT);
+        tDrag.lastY = e.clientY; tDrag.lastT = e.timeStamp;
+        const max = saveToast.offsetHeight - cssPx('--radius');   // fully tucked behind the sheet
+        dy = dy < 0 ? dy * .25 : Math.min(dy, max);                // resist upward, stop at fully hidden
+        tDrag.dy = dy;
+        saveToast.style.setProperty('--toast-drag', dy + 'px');
+      });
+      function endToastDrag(e) {
+        if (!tDrag || e.pointerId !== tDrag.id) return;
+        const d = tDrag;
+        saveToast.classList.remove('is-dragging');
+        if (d.moved) {
+          const max = saveToast.offsetHeight - cssPx('--radius');
+          if (d.dy > max * .35 || d.v > .5) {
+            saveToast.style.setProperty('--toast-drag', max + 'px');  // finish the slide from where the finger left it
+            hideToast();
+            setTimeout(() => saveToast.style.removeProperty('--toast-drag'), 400);
+          } else {
+            saveToast.style.removeProperty('--toast-drag');          // snap back and restart the 6s timer
+            toastTimer = setTimeout(hideToast, 6000);
+          }
+          setTimeout(() => { tDrag = null; }, 0);                     // let the link's click see the drag
+        } else tDrag = null;
+      }
+      saveToast.addEventListener('pointerup', endToastDrag);
+      saveToast.addEventListener('pointercancel', endToastDrag);
 
       $('save').addEventListener('click', (e) => {
         const b = e.currentTarget, on = b.getAttribute('aria-pressed') !== 'true';
