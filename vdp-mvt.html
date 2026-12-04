@@ -248,14 +248,68 @@
       max-width: calc(50cqw - 99px);
     }
 
-    /* Narrow phones: smaller logo (~104px wide) gives the back label more room before it wraps */
+    /* Under 360px the header uses one of three treatments (Prototype settings → "Under 360px"):
+       shrink (default) = 14px wordmark; mark = CG mark replaces the wordmark; icon = back becomes a circle-chevron icon only. */
+    .logo-mark,
+    .back-icon {
+      display: none;
+    }
+
+    /* 32×32 outlined circle with a 16px chevron, inside the 44px tap target */
+    .back-icon {
+      box-sizing: border-box;
+      width: 32px;
+      height: 32px;
+      border: 1.5px solid #fff;
+      border-radius: 999px;
+      place-items: center;
+      font-family: "FA Regular";
+      font-weight: 400;
+      font-style: normal;
+      font-size: 16px;
+      line-height: 1;
+      color: #fff;
+    }
+
     @media (width < 360px) {
-      .logo {
-        height: 16px;
+
+      /* shrink: smaller wordmark (~91px wide) gives the back label more room before it wraps */
+      html:not(.cfg-mark):not(.cfg-icon) .logo {
+        height: 14px;
       }
 
-      .back-label {
-        max-width: calc(50cqw - 86px);   /* half of a 104px logo = 52 */
+      html:not(.cfg-mark):not(.cfg-icon) .back-label {
+        max-width: calc(50cqw - 79px);   /* half of a 91px logo ≈ 45 */
+      }
+
+      /* mark: CG mark (20px tall, ~48px wide) */
+      html.cfg-mark .logo:not(.logo-mark) {
+        display: none;
+      }
+
+      html.cfg-mark .logo-mark {
+        display: block;
+        height: 20px;
+        transform: translate(-50%, -50%);
+      }
+
+      html.cfg-mark .back-label {
+        max-width: calc(50cqw - 58px);   /* half of a 48px mark = 24 */
+      }
+
+      /* icon: back is the circle-chevron only (label stays as the accessible name); full-size logo */
+      html.cfg-icon .back > svg,
+      html.cfg-icon .back-label {
+        display: none;
+      }
+
+      html.cfg-icon .back-icon {
+        display: grid;
+      }
+
+      html.cfg-icon .back {
+        width: 44px;
+        justify-content: center;
       }
     }
 
@@ -1933,9 +1987,10 @@
       <button class="back" type="button" data-modal="Back to SRP" aria-label="Back to all results">
         <svg width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
           <path d="M7 1L1 7l6 6" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-        </svg><span class="back-label" data-i18n="back">All results</span>
+        </svg><i class="back-icon" aria-hidden="true">&#xf053;</i><span class="back-label" data-i18n="back">All results</span>
       </button>
       <img class="logo" src="assets/cargurus-logo.png" alt="CarGurus">
+      <img class="logo logo-mark" src="assets/CarGurus-CGonly.png" alt="CarGurus">
       <div class="hdr-actions">
         <button class="hdr-btn hdr-search" type="button" aria-label="Search" data-modal="Opened global search"><i class="fa"
             aria-hidden="true">&#xf002;</i></button>
@@ -1951,6 +2006,12 @@
           <legend>Language</legend>
           <label><input type="radio" name="lang" value="en" checked> English</label>
           <label><input type="radio" name="lang" value="fr"> Français</label>
+        </fieldset>
+        <fieldset>
+          <legend>Header under 360px</legend>
+          <label><input type="radio" name="narrow" value="shrink" checked> Logo shrink &lt;360</label>
+          <label><input type="radio" name="narrow" value="mark"> Logo mark &lt;360</label>
+          <label><input type="radio" name="narrow" value="icon"> Back icon only &lt;360</label>
         </fieldset>
         <button class="btn btn-secondary" type="submit">Done</button>
       </form>
@@ -2033,6 +2094,11 @@
               <button class="btn btn-secondary" type="button">See finance &amp; trade-in options</button>
               <div class="contact"><a href="tel:7814567890"><i class="ci" aria-hidden="true">&#xf095;</i>Call (781) 456-7890</a><a href="sms:7814567890"><i class="ci" aria-hidden="true">&#xf086;</i>Text</a>
               </div>
+            </div>
+
+            <!-- Prototype-only settings (not part of the design) -->
+            <div class="proto-config">
+              <button class="btn btn-secondary" type="button" id="cfgOpen">Prototype settings</button>
             </div>
 
             <section class="card" aria-labelledby="h-feat">
@@ -2251,10 +2317,6 @@
                 </div>
               </div>
             </section>
-            <!-- Prototype-only settings (not part of the design) -->
-            <div class="proto-config">
-              <button class="btn btn-secondary" type="button" id="cfgOpen">Prototype settings</button>
-            </div>
             <div class="filler" aria-hidden="true"></div>
           </div>
         </div>
@@ -2700,7 +2762,20 @@
     }
     const cfgModal = document.getElementById('cfgModal');
     document.getElementById('cfgOpen').addEventListener('click', () => cfgModal.showModal());
-    cfgModal.addEventListener('change', (e) => { if (e.target.name === 'lang') applyLang(e.target.value); });
+    cfgModal.addEventListener('change', (e) => {
+      if (e.target.name === 'lang') applyLang(e.target.value);
+      if (e.target.name === 'narrow') applyNarrow(e.target.value);
+    });
+    function applyNarrow(mode) {
+      document.documentElement.classList.toggle('cfg-mark', mode === 'mark');
+      document.documentElement.classList.toggle('cfg-icon', mode === 'icon');
+      document.querySelectorAll('#cfgModal input[name="narrow"]').forEach((r) => { r.checked = r.value === mode; });
+      try { localStorage.setItem('vdp-narrow', mode); } catch { }
+    }
+    try {
+      const m = localStorage.getItem('vdp-narrow') || (localStorage.getItem('vdp-mark') === '1' ? 'mark' : 'shrink');
+      if (m !== 'shrink') applyNarrow(m);
+    } catch { }
     let savedLang = 'en';
     try { savedLang = localStorage.getItem('vdp-lang') || 'en'; } catch { }
     if (savedLang !== 'en') applyLang(savedLang);
