@@ -144,7 +144,8 @@
       display: flex;
       flex-direction: column;
       background: var(--midnight);
-      padding-top: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+      /* --header-total is the header's live height (set by JS) so the page follows it when text zoom grows the header */
+      padding-top: var(--header-total, calc(var(--header-h) + env(safe-area-inset-top, 0px)));
       overflow: hidden;
       position: relative;
     }
@@ -156,8 +157,10 @@
       left: 0;
       right: 0;
       z-index: 5;
-      height: calc(var(--header-h) + env(safe-area-inset-top, 0px));
-      padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
+      /* min-height, not height: grows with text zoom instead of letting the label spill out */
+      min-height: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+      box-sizing: border-box;
+      padding: calc(env(safe-area-inset-top, 0px) + 4px) max(12px, env(safe-area-inset-right, 0px)) 4px max(12px, env(safe-area-inset-left, 0px));
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -171,7 +174,7 @@
       gap: 6px;
       background: none;
       border: 0;
-      height: 44px;
+      min-height: 44px;
       padding: 0;
       font-size: 14px;
       letter-spacing: 0.2px;
@@ -182,10 +185,10 @@
     .logo {
       position: absolute;
       left: 50%;
-      top: calc(env(safe-area-inset-top, 0px) + var(--header-h) / 2);
-      transform: translate(-49%, -50%);
+      top: calc(50% + env(safe-area-inset-top, 0px) / 2);
+      transform: translate(-47%, -50%);
       height: 20px;
-      /* -49%: the ® makes the wordmark look left of center */
+      /* -47%: the ® makes the wordmark look left of center */
     }
 
     .hdr-actions {
@@ -231,6 +234,85 @@
       border-radius: 8px;
       display: grid;
       place-items: center;
+    }
+
+    /* Back label stays on one line while it fits, and wraps only when it would reach the centered logo.
+       Room = half the header − side padding (12) − chevron + gap (14) − half the 130px logo (65) − 8px breathing room. */
+    .app-header {
+      container-type: inline-size;
+    }
+
+    .back-label {
+      text-align: left;
+      line-height: 18px;
+      max-width: calc(50cqw - 99px);
+    }
+
+    /* Narrow phones: smaller logo (~104px wide) gives the back label more room before it wraps */
+    @media (width < 360px) {
+      .logo {
+        height: 16px;
+      }
+
+      .back-label {
+        max-width: calc(50cqw - 86px);   /* half of a 104px logo = 52 */
+      }
+    }
+
+    /* Search hidden in every language for now (markup kept) */
+    .hdr-search {
+      display: none;
+    }
+
+    /* Prototype settings (bottom of the sheet content) */
+    .proto-config {
+      padding: 24px 8px 0;
+    }
+
+    .proto-config .btn {
+      width: 100%;
+    }
+
+    .cfg-modal {
+      text-align: left;
+    }
+
+    .cfg-modal h2 {
+      margin: 0 0 16px;
+      font-family: var(--font-dm);
+      font-size: 20px;
+      line-height: 24px;
+    }
+
+    .cfg-modal fieldset {
+      border: 0;
+      margin: 0 0 20px;
+      padding: 0;
+      display: grid;
+      gap: 4px;
+    }
+
+    .cfg-modal legend {
+      padding: 0;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    .cfg-modal label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      font-size: 16px;
+    }
+
+    .cfg-modal input[type="radio"] {
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      accent-color: var(--blue);
     }
 
     /* Header action modal */
@@ -1785,8 +1867,8 @@
         left: auto;
         right: auto;
         flex: none;
-        height: var(--header-h);
-        padding: 0 12px;
+        min-height: var(--header-h);
+        padding: 4px 12px;
       }
 
       .logo {
@@ -1851,16 +1933,28 @@
       <button class="back" type="button" data-modal="Back to SRP" aria-label="Back to all results">
         <svg width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
           <path d="M7 1L1 7l6 6" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>All results
+        </svg><span class="back-label" data-i18n="back">All results</span>
       </button>
       <img class="logo" src="assets/cargurus-logo.png" alt="CarGurus">
       <div class="hdr-actions">
-        <button class="hdr-btn" type="button" aria-label="Search" data-modal="Opened global search"><i class="fa"
+        <button class="hdr-btn hdr-search" type="button" aria-label="Search" data-modal="Opened global search"><i class="fa"
             aria-hidden="true">&#xf002;</i></button>
         <button class="hdr-btn" type="button" aria-label="Account, 4 notifications" data-modal="Open account nav"><i
             class="fa" aria-hidden="true">&#xf007;</i><span class="badge" aria-hidden="true">4</span></button>
       </div>
     </header>
+
+    <dialog class="hdr-modal cfg-modal" id="cfgModal" aria-labelledby="cfgTitle">
+      <form method="dialog">
+        <h2 id="cfgTitle">Prototype settings</h2>
+        <fieldset>
+          <legend>Language</legend>
+          <label><input type="radio" name="lang" value="en" checked> English</label>
+          <label><input type="radio" name="lang" value="fr"> Français</label>
+        </fieldset>
+        <button class="btn btn-secondary" type="submit">Done</button>
+      </form>
+    </dialog>
 
     <dialog class="hdr-modal" id="hdrModal" aria-labelledby="hdrModalText">
       <p id="hdrModalText"></p>
@@ -2157,6 +2251,10 @@
                 </div>
               </div>
             </section>
+            <!-- Prototype-only settings (not part of the design) -->
+            <div class="proto-config">
+              <button class="btn btn-secondary" type="button" id="cfgOpen">Prototype settings</button>
+            </div>
             <div class="filler" aria-hidden="true"></div>
           </div>
         </div>
@@ -2580,6 +2678,33 @@
       document.getElementById('hdrModalText').textContent = b.dataset.modal;
       hdrModal.showModal();
     }));
+    // Header grows with text zoom: publish its live height so .app's top padding (and the stage below) follows it.
+    const appHeader = document.querySelector('.app-header');
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--header-total', appHeader.offsetHeight + 'px');
+    }).observe(appHeader);
+
+    // Prototype settings: language mock (header only for now). Choice is remembered per browser.
+    const I18N = {
+      en: { back: 'All results', backLabel: 'Back to all results', account: 'Account, 4 notifications' },
+      fr: { back: 'Tous les résultats', backLabel: 'Retour à tous les résultats', account: 'Compte, 4 notifications' },
+    };
+    function applyLang(lang) {
+      const t = I18N[lang] || I18N.en;
+      document.documentElement.lang = lang;
+      document.querySelector('[data-i18n="back"]').textContent = t.back;
+      document.querySelector('.app-header .back').setAttribute('aria-label', t.backLabel);
+      document.querySelector('.app-header .hdr-btn:not(.hdr-search)').setAttribute('aria-label', t.account);
+      document.querySelectorAll('#cfgModal input[name="lang"]').forEach((r) => { r.checked = r.value === lang; });
+      try { localStorage.setItem('vdp-lang', lang); } catch { }
+    }
+    const cfgModal = document.getElementById('cfgModal');
+    document.getElementById('cfgOpen').addEventListener('click', () => cfgModal.showModal());
+    cfgModal.addEventListener('change', (e) => { if (e.target.name === 'lang') applyLang(e.target.value); });
+    let savedLang = 'en';
+    try { savedLang = localStorage.getItem('vdp-lang') || 'en'; } catch { }
+    if (savedLang !== 'en') applyLang(savedLang);
+
     // iOS Safari only applies :active on touch when the element or an ancestor has a touch listener.
     // The sheet has its own; the tray and header didn't, so their press states never showed.
     document.addEventListener('touchstart', () => { }, { passive: true });
