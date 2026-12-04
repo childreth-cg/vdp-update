@@ -313,9 +313,13 @@
       }
     }
 
-    /* Search hidden in every language for now (markup kept) */
-    .hdr-search {
+    /* Saved (heart) header button: hidden unless turned on in Prototype settings (it sits where search was) */
+    .hdr-heart {
       display: none;
+    }
+
+    html.cfg-heart .hdr-heart {
+      display: grid;
     }
 
     /* Prototype settings (bottom of the sheet content) */
@@ -1992,8 +1996,8 @@
       <img class="logo" src="assets/cargurus-logo.png" alt="CarGurus">
       <img class="logo logo-mark" src="assets/CarGurus-CGonly.png" alt="CarGurus">
       <div class="hdr-actions">
-        <button class="hdr-btn hdr-search" type="button" aria-label="Search" data-modal="Opened global search"><i class="fa"
-            aria-hidden="true">&#xf002;</i></button>
+        <button class="hdr-btn hdr-heart" type="button" aria-label="Saved cars" data-modal="Open saved cars"><i class="fa"
+            aria-hidden="true">&#xf004;</i></button>
         <button class="hdr-btn" type="button" aria-label="Account, 4 notifications" data-modal="Open account nav"><i
             class="fa" aria-hidden="true">&#xf007;</i><span class="badge" aria-hidden="true">4</span></button>
       </div>
@@ -2012,6 +2016,10 @@
           <label><input type="radio" name="narrow" value="shrink" checked> Logo shrink &lt;360</label>
           <label><input type="radio" name="narrow" value="mark"> Logo mark &lt;360</label>
           <label><input type="radio" name="narrow" value="icon"> Back icon only &lt;360</label>
+        </fieldset>
+        <fieldset>
+          <legend>Header actions</legend>
+          <label><input type="checkbox" name="heart" id="cfgHeart"> Show saved (heart) button</label>
         </fieldset>
         <button class="btn btn-secondary" type="submit">Done</button>
       </form>
@@ -2748,15 +2756,16 @@
 
     // Prototype settings: language mock (header only for now). Choice is remembered per browser.
     const I18N = {
-      en: { back: 'All results', backLabel: 'Back to all results', account: 'Account, 4 notifications' },
-      fr: { back: 'Tous les résultats', backLabel: 'Retour à tous les résultats', account: 'Compte, 4 notifications' },
+      en: { back: 'All results', backLabel: 'Back to all results', account: 'Account, 4 notifications', saved: 'Saved cars' },
+      fr: { back: 'Tous les résultats', backLabel: 'Retour à tous les résultats', account: 'Compte, 4 notifications', saved: 'Véhicules enregistrés' },
     };
     function applyLang(lang) {
       const t = I18N[lang] || I18N.en;
       document.documentElement.lang = lang;
       document.querySelector('[data-i18n="back"]').textContent = t.back;
       document.querySelector('.app-header .back').setAttribute('aria-label', t.backLabel);
-      document.querySelector('.app-header .hdr-btn:not(.hdr-search)').setAttribute('aria-label', t.account);
+      document.querySelector('.app-header .hdr-btn:not(.hdr-heart)').setAttribute('aria-label', t.account);
+      document.querySelector('.app-header .hdr-heart').setAttribute('aria-label', t.saved);
       document.querySelectorAll('#cfgModal input[name="lang"]').forEach((r) => { r.checked = r.value === lang; });
       try { localStorage.setItem('vdp-lang', lang); } catch { }
     }
@@ -2765,7 +2774,14 @@
     cfgModal.addEventListener('change', (e) => {
       if (e.target.name === 'lang') applyLang(e.target.value);
       if (e.target.name === 'narrow') applyNarrow(e.target.value);
+      if (e.target.name === 'heart') applyHeart(e.target.checked);
     });
+    function applyHeart(on) {
+      document.documentElement.classList.toggle('cfg-heart', on);
+      document.getElementById('cfgHeart').checked = on;
+      try { localStorage.setItem('vdp-heart', on ? '1' : '0'); } catch { }
+    }
+    try { if (localStorage.getItem('vdp-heart') === '1') applyHeart(true); } catch { }
     function applyNarrow(mode) {
       document.documentElement.classList.toggle('cfg-mark', mode === 'mark');
       document.documentElement.classList.toggle('cfg-icon', mode === 'icon');
