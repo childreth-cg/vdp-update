@@ -271,31 +271,32 @@
       color: #fff;
     }
 
+    /* Logo options: html.logo-sm is set by script when the viewport is under 360px OR browser text size is 150%+ */
+    /* shrink: smaller wordmark (~91px wide) gives the back label more room before it wraps */
+    html.logo-sm:not(.cfg-mark):not(.cfg-icon) .logo {
+      height: 14px;
+    }
+
+    html.logo-sm:not(.cfg-mark):not(.cfg-icon) .back-label {
+      max-width: calc(50cqw - 79px);   /* half of a 91px logo ≈ 45 */
+    }
+
+    /* mark: CG mark (20px tall, ~48px wide) */
+    html.logo-sm.cfg-mark .logo:not(.logo-mark) {
+      display: none;
+    }
+
+    html.logo-sm.cfg-mark .logo-mark {
+      display: block;
+      height: 20px;
+      transform: translate(-50%, -50%);
+    }
+
+    html.logo-sm.cfg-mark .back-label {
+      max-width: calc(50cqw - 58px);   /* half of a 48px mark = 24 */
+    }
+
     @media (width < 360px) {
-
-      /* shrink: smaller wordmark (~91px wide) gives the back label more room before it wraps */
-      html:not(.cfg-mark):not(.cfg-icon) .logo {
-        height: 14px;
-      }
-
-      html:not(.cfg-mark):not(.cfg-icon) .back-label {
-        max-width: calc(50cqw - 79px);   /* half of a 91px logo ≈ 45 */
-      }
-
-      /* mark: CG mark (20px tall, ~48px wide) */
-      html.cfg-mark .logo:not(.logo-mark) {
-        display: none;
-      }
-
-      html.cfg-mark .logo-mark {
-        display: block;
-        height: 20px;
-        transform: translate(-50%, -50%);
-      }
-
-      html.cfg-mark .back-label {
-        max-width: calc(50cqw - 58px);   /* half of a 48px mark = 24 */
-      }
 
       /* icon: back is the circle-chevron only (label stays as the accessible name); full-size logo */
       html.cfg-icon .back > svg,
@@ -2792,6 +2793,19 @@
       const m = localStorage.getItem('vdp-narrow') || (localStorage.getItem('vdp-mark') === '1' ? 'mark' : 'shrink');
       if (m !== 'shrink') applyNarrow(m);
     } catch { }
+    // Logo switch: under 360px wide, or browser default text size at 150% (24px) and up.
+    // CSS media queries can't test text size alone, so a 1rem probe measures it and a ResizeObserver catches changes.
+    {
+      const probe = document.createElement('span');
+      probe.setAttribute('aria-hidden', 'true');
+      probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;width:1rem;height:0;overflow:hidden';
+      document.body.appendChild(probe);
+      const narrowMq = matchMedia('(width < 360px)');
+      const syncLogo = () => document.documentElement.classList.toggle('logo-sm', narrowMq.matches || probe.getBoundingClientRect().width >= 23.5);
+      narrowMq.addEventListener('change', syncLogo);
+      new ResizeObserver(syncLogo).observe(probe);
+      syncLogo();
+    }
     let savedLang = 'en';
     try { savedLang = localStorage.getItem('vdp-lang') || 'en'; } catch { }
     if (savedLang !== 'en') applyLang(savedLang);
